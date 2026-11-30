@@ -176,3 +176,29 @@ export function rgbToHsl(color: string) {
     l,
   };
 }
+
+/**
+ * Returns `value` only if it is an absolute http(s) URL, otherwise ''.
+ * Use before binding untrusted (e.g. on-chain) values to `href`: Vue does
+ * not sanitize attribute bindings, so `javascript:` / `data:` URLs would
+ * execute on click.
+ */
+export function safeExternalUrl(value?: string | null): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    // Scheme-less input such as "example.com": assume https. Anything that
+    // already carries a scheme (javascript:, data:, …) parsed above and is
+    // rejected below, so this fallback can only ever yield an https URL.
+    try {
+      url = new URL(`https://${raw}`);
+    } catch {
+      return '';
+    }
+    if (!url.hostname.includes('.')) return '';
+  }
+  return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+}
