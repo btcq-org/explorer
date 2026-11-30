@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from '@vue/reactivity';
 import MdEditor from 'md-editor-v3';
+import { sanitizeHtml } from '@/libs/sanitize';
 import ObjectElement from '@/components/dynamic/ObjectElement.vue';
 import { useBaseStore, useBlockchain, useFormatter, useGovStore, useStakingStore, useTxDialog } from '@/stores';
 import { PageRequest, type GovProposal, type GovVote, type PaginatedProposalDeposit, type Pagination } from '@/types';
@@ -239,6 +240,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
               proposal.summary
             )
           "
+          :sanitize="sanitizeHtml"
           previewOnly
           class="md-editor-recover"
         ></MdEditor>
