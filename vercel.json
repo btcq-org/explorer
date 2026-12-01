@@ -1,6 +1,51 @@
 {
-  "routes": [
-    { "src": "^/$", "status": 308, "headers": { "Location": "/qbtc" } },
-    { "src": "/[^.]+", "dest": "/", "status": 200 }
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/qbtc",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/([^.]+)",
+      "destination": "/"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/ https://www.googletagmanager.com 'sha256-XsHTUt1849jkAnHI9cULdG2fDbICJ5iCI0HiieQwmyQ=' 'sha256-AVv72AT9f9pxTE5YMN3EA2XOv55ksI3zXVGTvZ/Ak+w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' data: https://api.vultisig.com https://api.coingecko.com https://keybase.io https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com https://registry.ping.pub https://metadata.ping.pub https://*.google-analytics.com https://www.googletagmanager.com; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }
