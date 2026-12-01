@@ -5,13 +5,17 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [master]
+  # Weekly full-tree dependency audit, so newly published advisories surface
+  # even when nothing is pushed.
+  schedule:
+    - cron: "0 6 * * 1"
 
 # Least privilege: jobs only need to read the repository.
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -20,6 +24,7 @@ env:
 jobs:
   build:
     name: Build and type check
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -29,10 +34,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Node version comes from package.json "engines.node", the same field
+      # Vercel uses, so CI builds with the production Node version.
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "20"
+          node-version-file: package.json
           cache: yarn
 
       # Uses the Yarn version pinned in package.json "packageManager".
@@ -50,8 +57,40 @@ jobs:
       - name: Build
         run: yarn build
 
+      - name: Check CSP hashes for inline scripts
+        run: node .github/scripts/check-csp-hashes.mjs
+
+  # PR gate: fails only when the PR *introduces* a vulnerable runtime
+  # dependency version (GitHub Advisory Database), so pre-existing issues,
+  # tracked by Dependabot alerts, don't block unrelated PRs.
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime
+          show-patched-versions: true
+          # Accepted risk: protobufjs 6.x has no fix for these advisories (fixed
+          # only in 7.x). protobufjs comes in via @cosmjs/* 0.30/0.32 and
+          # osmojs; remove these entries with the @cosmjs major upgrade
+          # tracked in #17.
+          allow-ghsas: >-
+            GHSA-685m-2w69-288q,
+            GHSA-jvwf-75h9-cwgg,
+            GHSA-75px-5xx7-5xc7,
+            GHSA-66ff-xgx4-vchm,
+            GHSA-wcpc-wj8m-hjx6
+
+  # Health check of the whole dependency tree on master and weekly.
   dependency-audit:
     name: Dependency audit
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -64,7 +103,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "20"
+          node-version-file: package.json
 
       - name: Enable Corepack
         run: corepack enable
@@ -72,8 +111,8 @@ jobs:
       # `yarn audit` reads yarn.lock only, so no install is needed here.
       # Its exit code is a bitmask of the severities found (2 low, 4 moderate,
       # 8 high, 16 critical) regardless of --level, so the bits are tested
-      # directly. Gate: fail on any critical advisory in production
-      # ("dependencies") packages; report high as a warning.
+      # directly. Fails on any critical advisory in production
+      # ("dependencies") packages; reports high as a warning.
       - name: Audit production dependencies (fail on critical)
         run: |
           set +e
