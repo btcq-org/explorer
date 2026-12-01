@@ -22,7 +22,7 @@
     "@cosmjs/stargate": "^0.32.3",
     "@cosmjs/cosmwasm-stargate": "^0.30.0",
     "@iconify/vue": "^4.1.0",
-    "@intlify/unplugin-vue-i18n": "^0.8.2",
+    "@intlify/unplugin-vue-i18n": "^6.0.8",
     "@leapwallet/cosmos-snap-provider": "^0.1.20",
     "@leapwallet/name-matcha": "^2.0.0",
     "@osmonauts/lcd": "^0.8.0",
@@ -83,6 +83,10 @@
     "vite-plugin-pages": "^0.28.0",
     "vue-json-viewer": "3",
     "vue-tsc": "^1.0.12"
+  },
+  "resolutions": {
+    "@intlify/unplugin-vue-i18n/@intlify/vue-i18n-extensions": "^9.1.0",
+    "@intlify/unplugin-vue-i18n/vue": "^3.2.45"
   },
   "husky": {
     "hooks": {
