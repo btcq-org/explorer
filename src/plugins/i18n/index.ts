@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n';
+import { buildI18nOptions } from './options';
 
 const messages = Object.fromEntries(
   Object.entries(
@@ -7,9 +8,6 @@ const messages = Object.fromEntries(
   ).map(([key, value]) => [key.slice(10, -5), value.default])
 );
 
-export default createI18n({
-  legacy: false,
-  locale: localStorage.getItem('lang') || 'en',
-  fallbackLocale: 'en',
-  messages,
-});
+export default createI18n(
+  buildI18nOptions(messages, localStorage.getItem('lang'))
+);
