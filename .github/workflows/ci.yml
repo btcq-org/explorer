@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [master]
+
+# Least privilege: jobs only need to read the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_OPTIONS: "--max-old-space-size=4096"
+
+jobs:
+  build:
+    name: Build and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+          cache: yarn
+
+      # Uses the Yarn version pinned in package.json "packageManager".
+      - name: Enable Corepack
+        run: corepack enable
+
+      # --ignore-scripts: dependency install hooks never run in CI.
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts
+
+      - name: Validate chain configs
+        run: node .github/scripts/check-chain-configs.mjs
+
+      # `yarn build` runs vue-tsc (type check) and vite build in parallel.
+      - name: Build
+        run: yarn build
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      # `yarn audit` reads yarn.lock only, so no install is needed here.
+      # Its exit code is a bitmask of the severities found (2 low, 4 moderate,
+      # 8 high, 16 critical) regardless of --level, so the bits are tested
+      # directly. Gate: fail on any critical advisory in production
+      # ("dependencies") packages; report high as a warning.
+      - name: Audit production dependencies (fail on critical)
+        run: |
+          set +e
+          out="$(yarn audit --groups dependencies --summary 2>&1)"
+          code=$?
+          set -e
+          echo "$out"
+          summary="$(echo "$out" | grep -E 'vulnerabilities found|^Severity:' || true)"
+          if [ -z "$summary" ]; then
+            echo "::error::yarn audit did not return a result (exit $code); see log above."
+            exit 1
+          fi
+          {
+            echo "### Production dependencies (\`yarn audit --groups dependencies\`)"
+            echo '```'
+            echo "$summary"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if (( code & 16 )); then
+            echo "::error::Critical vulnerabilities in production dependencies. Run 'yarn audit --groups dependencies' locally for details."
+            exit 1
+          fi
+          if (( code & 8 )); then
+            echo "::warning::High-severity vulnerabilities in production dependencies."
+          fi
+
+      - name: Audit all dependencies (informational)
+        run: |
+          {
+            echo "### All dependencies (\`yarn audit\`, non-blocking)"
+            echo '```'
+            yarn audit --summary 2>&1 | grep -E 'vulnerabilities found|^Severity:' || echo "no result"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
