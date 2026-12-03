@@ -153,7 +153,7 @@ onMounted(() => {
           <pre data-prefix=">"><code class=" text-gray-800 dark:invert"> Faucet Address: {{ faucet }} </code></pre>
           <pre
             data-prefix=">"
-          ><code class="text-gray-800 dark:invert"> Balances: {{ format.formatTokens(balances) }} </code></pre>
+          ><code class="text-gray-800 dark:invert"> Balances: {{ format.formatTokensExact(balances) }} </code></pre>
         </div>
       </div>
     </div>

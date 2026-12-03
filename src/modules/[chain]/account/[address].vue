@@ -10,6 +10,8 @@ import type { AuthAccount, Delegation, TxResponse, DelegatorRewards, UnbondingRe
 import type { Coin } from '@cosmjs/amino';
 import Countdown from '@/components/Countdown.vue';
 import { fromBase64 } from '@cosmjs/encoding';
+import { parseCoins } from '@cosmjs/stargate';
+import { sumBaseAmounts } from '@/libs/amount';
 
 const props = defineProps(['address', 'chain']);
 
@@ -24,7 +26,7 @@ const rewards = ref({} as DelegatorRewards);
 const balances = ref([] as Coin[]);
 const recentReceived = ref([] as TxResponse[]);
 const unbonding = ref([] as UnbondingResponses[]);
-const unbondingTotal = ref(0);
+const unbondingTotal = ref('0');
 const chart = {};
 onMounted(() => {
   loadAccount(props.address);
@@ -94,11 +96,11 @@ function loadAccount(address: string) {
   });
   blockchain.rpc.getStakingDelegatorUnbonding(address).then((x) => {
     unbonding.value = x.unbonding_responses;
-    x.unbonding_responses?.forEach((y) => {
-      y.entries.forEach((z) => {
-        unbondingTotal.value += Number(z.balance);
-      });
-    });
+    // recomputed (not accumulated) so reloading after a tx does not double count;
+    // summed as BigInt so large 18-decimal balances stay exact
+    unbondingTotal.value = sumBaseAmounts(
+      x.unbonding_responses?.flatMap((y) => y.entries.map((z) => z.balance)) ?? []
+    );
   });
 
   const receivedQuery = `?&pagination.reverse=true&events=coin_received.receiver='${address}'&pagination.limit=5`;
@@ -116,7 +118,18 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
   return events
     .find((x) => x.type === 'coin_received')
     ?.attributes.filter((x) => x.key === 'YW1vdW50' || x.key === `amount`)
-    .map((x) => (x.key === 'amount' ? x.value : String.fromCharCode(...fromBase64(x.value))));
+    .map((x) => (x.key === 'amount' ? x.value : String.fromCharCode(...fromBase64(x.value))))
+    .map(formatCoinString);
+}
+
+// event amounts are coin strings in base units, e.g. "800qbtc" or "1uatom,2ufoo"
+function formatCoinString(value: string) {
+  try {
+    const coins = parseCoins(value);
+    return coins.length > 0 ? format.formatTokensExact(coins) : value;
+  } catch {
+    return value;
+  }
 }
 </script>
 <template>
@@ -179,7 +192,7 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
               </div>
               <div class="flex-1">
                 <div class="text-sm font-semibold">
-                  {{ format.formatToken(balanceItem, true, '0,0.[000000]') }}
+                  {{ format.formatTokenExact(balanceItem) }}
                 </div>
                 <div class="text-xs">
                   {{ format.calculatePercent(format.tokenAmountNumber(balanceItem), totalAmount) }}
@@ -198,7 +211,7 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
               </div>
               <div class="flex-1">
                 <div class="text-sm font-semibold">
-                  {{ format.formatToken(delegationItem?.balance, true, '0,0.[000000]') }}
+                  {{ format.formatTokenExact(delegationItem?.balance) }}
                 </div>
                 <div class="text-xs">
                   {{ format.calculatePercent(format.tokenAmountNumber(delegationItem?.balance), totalAmount) }}
@@ -217,7 +230,7 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
               </div>
               <div class="flex-1">
                 <div class="text-sm font-semibold">
-                  {{ format.formatToken(rewardItem, true, '0,0.[000000]') }}
+                  {{ format.formatTokenExact(rewardItem) }}
                 </div>
                 <div class="text-xs">
                   {{ format.calculatePercent(format.tokenAmountNumber(rewardItem), totalAmount) }}
@@ -238,14 +251,10 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
               <div class="flex-1">
                 <div class="text-sm font-semibold">
                   {{
-                    format.formatToken(
-                      {
-                        amount: String(unbondingTotal),
-                        denom: stakingStore.params.bond_denom,
-                      },
-                      true,
-                      '0,0.[000000]'
-                    )
+                    format.formatTokenExact({
+                      amount: String(unbondingTotal),
+                      denom: stakingStore.params.bond_denom,
+                    })
                   }}
                 </div>
                 <div class="text-xs">
@@ -316,11 +325,11 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
                 }}</RouterLink>
               </td>
               <td class="py-3">
-                {{ format.formatToken(v.balance, true, '0,0.[000000]') }}
+                {{ format.formatTokenExact(v.balance) }}
               </td>
               <td class="py-3">
                 {{
-                  format.formatTokens(
+                  format.formatTokensExact(
                     rewards?.rewards?.find((x) => x.validator_address === v.delegation.validator_address)?.reward
                   )
                 }}
@@ -400,26 +409,18 @@ function mapAmount(events: { type: string; attributes: { key: string; value: str
               <td class="py-3">{{ entry.creation_height }}</td>
               <td class="py-3">
                 {{
-                  format.formatToken(
-                    {
-                      amount: entry.initial_balance,
-                      denom: stakingStore.params.bond_denom,
-                    },
-                    true,
-                    '0,0.[00]'
-                  )
+                  format.formatTokenExact({
+                    amount: entry.initial_balance,
+                    denom: stakingStore.params.bond_denom,
+                  })
                 }}
               </td>
               <td class="py-3">
                 {{
-                  format.formatToken(
-                    {
-                      amount: entry.balance,
-                      denom: stakingStore.params.bond_denom,
-                    },
-                    true,
-                    '0,0.[00]'
-                  )
+                  format.formatTokenExact({
+                    amount: entry.balance,
+                    denom: stakingStore.params.bond_denom,
+                  })
                 }}
               </td>
               <td class="py-3">

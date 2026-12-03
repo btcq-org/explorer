@@ -89,7 +89,7 @@ const messages = computed(() => {
             <tr>
               <td>{{ $t('tx.fee') }}</td>
               <td>
-                {{ format.formatTokens(tx.tx?.auth_info?.fee?.amount, true, '0,0.[00]') }}
+                {{ format.formatTokensExact(tx.tx?.auth_info?.fee?.amount) }}
               </td>
             </tr>
             <tr>

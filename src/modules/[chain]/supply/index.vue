@@ -67,7 +67,7 @@ function pageload(p: number) {
           const denom = asset?.symbol || coin.denom;
           return {
             denom: denom.split('/')[denom.split('/').length - 1].toUpperCase(),
-            amount: format.formatToken(coin, true, '0,0.[00000000]'),
+            amount: format.formatTokenExact(coin),
             base: asset.base || coin.denom,
             info: asset.display || coin.denom,
             logo: asset?.logo_URIs?.svg || asset?.logo_URIs?.png || '/logo.png',
