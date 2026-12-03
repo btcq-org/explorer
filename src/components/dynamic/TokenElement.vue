@@ -1,6 +1,11 @@
 <script lang="ts" setup>
-const props = defineProps(['value']);
+import { useFormatter } from '@/stores';
+import type { Coin } from '@/types';
+
+const props = defineProps<{ value: Coin }>();
+
+const format = useFormatter();
 </script>
 <template>
-  <div class="overflow-auto">{{ value['amount'] }} {{ value['denom'] }}</div>
+  <div class="overflow-auto">{{ format.formatToken(value, true, '0,0.[000000]') }}</div>
 </template>
