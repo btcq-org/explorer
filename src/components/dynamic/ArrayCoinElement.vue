@@ -10,7 +10,7 @@ const format = useFormatter();
 </script>
 <template>
   <div>
-    {{ format.formatTokens(value, true, '0,0.[000000]') }}
+    {{ format.formatTokensExact(value) }}
   </div>
 </template>
 <script lang="ts">
