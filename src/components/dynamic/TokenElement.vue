@@ -7,5 +7,5 @@ const props = defineProps<{ value: Coin }>();
 const format = useFormatter();
 </script>
 <template>
-  <div class="overflow-auto">{{ format.formatToken(value, true, '0,0.[000000]') }}</div>
+  <div class="overflow-auto">{{ format.formatTokenExact(value) }}</div>
 </template>
