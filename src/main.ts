@@ -3,12 +3,13 @@ import App from '@/App.vue';
 import i18n from '@/plugins/i18n';
 import '@/style.css';
 import '@/style-overrides.css';
-import { createApp, ref } from 'vue';
+import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import LazyLoad from 'lazy-load-vue3';
 
 import router from './router';
 import { useBaseStore } from '@/stores';
+import { startPolling } from '@/libs/poller';
 
 // Create vue app
 const app = createApp(App);
@@ -22,13 +23,6 @@ app.mount('#app');
 
 const REFRESH_INTERVAL = import.meta.env.VITE_REFRESH_INTERVAL || 6000; // 6 seconds
 
-// fetch latest block every 6s
+// Fetch the latest block every 6s: one request at a time, paused while the tab is hidden.
 const blockStore = useBaseStore();
-const requestCounter = ref(0);
-setInterval(() => {
-  requestCounter.value += 1;
-  if (requestCounter.value < 5) {
-    // max allowed request
-    blockStore.fetchLatest().finally(() => (requestCounter.value -= 1));
-  }
-}, REFRESH_INTERVAL);
+startPolling(() => blockStore.fetchLatest(), Number(REFRESH_INTERVAL));
