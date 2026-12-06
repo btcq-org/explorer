@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import MdEditor from 'md-editor-v3';
+// The Markdown renderer (~44 KB gzipped) is only downloaded when Markdown is actually rendered.
+const MdEditor = defineAsyncComponent(() => import('md-editor-v3'));
 import PriceMarketChart from '@/components/charts/PriceMarketChart.vue';
 
 import { Icon } from '@iconify/vue';
 import { useBlockchain, useFormatter, useTxDialog, useWalletStore, useStakingStore, useParamStore, useGovStore } from '@/stores';
 import { LoadingStatus } from '@/stores/useDashboard';
-import { onMounted, ref } from 'vue';
+import { defineAsyncComponent, onMounted, ref } from 'vue';
 import { useIndexModule, colorMap, tickerUrl } from './indexStore';
 import { computed } from '@vue/reactivity';
 
