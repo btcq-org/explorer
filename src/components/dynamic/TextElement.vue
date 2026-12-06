@@ -6,8 +6,6 @@ import { computed, onMounted, ref } from 'vue';
 
 import { fromBase64, toHex } from '@cosmjs/encoding';
 
-import { registry as nameMatcha } from '@leapwallet/name-matcha';
-
 const chainStore = useBlockchain();
 const props = defineProps(['value']);
 const format = useFormatter();
@@ -43,11 +41,15 @@ const names = ref([] as { name?: any; provider?: string }[]);
 
 onMounted(() => {
   if (isAddress())
-    nameMatcha.lookupAll(props.value).then((re) => {
-      names.value = Object.keys(re)
-        .map((key) => ({ name: re[key], provider: key }))
-        .filter((x) => x.name);
-    });
+    // Loaded on demand: name-matcha pulls in @cosmjs/cosmwasm-stargate and, through it,
+    // libsodium (~650 KB gzipped), so it must not be a static import of this shared component.
+    import('@leapwallet/name-matcha')
+      .then(({ registry }) => registry.lookupAll(props.value))
+      .then((re) => {
+        names.value = Object.keys(re)
+          .map((key) => ({ name: re[key], provider: key }))
+          .filter((x) => x.name);
+      });
 });
 const toHexOutput = ref(false);
 const isConvertable = computed(() => {
