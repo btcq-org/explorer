@@ -1,5 +1,6 @@
 import { fromBase64, fromBech32, toBase64, toBech32, toHex } from '@cosmjs/encoding';
-import { Ripemd160, sha256 } from '@cosmjs/crypto';
+import { ripemd160 } from '@noble/hashes/ripemd160';
+import { sha256 } from '@noble/hashes/sha256';
 
 export function decodeAddress(address: string) {
   return fromBech32(address);
@@ -29,12 +30,12 @@ export function consensusPubkeyToHexAddress(consensusPubkey?: { '@type': string;
 
   if (consensusPubkey['@type'] === '/cosmos.crypto.secp256k1.PubKey') {
     const pubkey = fromBase64(consensusPubkey.key);
-    if (pubkey) return toHex(new Ripemd160().update(sha256(pubkey)).digest());
+    if (pubkey) return toHex(ripemd160(sha256(pubkey)));
   }
 
   if (consensusPubkey['@type'] === '/cosmos.crypto.mldsa.PubKey') {
     const pubkey = fromBase64(consensusPubkey.key);
-    if (pubkey) return toHex(new Ripemd160().update(sha256(pubkey)).digest()).toUpperCase();
+    if (pubkey) return toHex(ripemd160(sha256(pubkey))).toUpperCase();
   }
   return raw;
 }
@@ -51,7 +52,7 @@ export function consumerKeyToBase64Address(consumerKey?: Record<string, string>)
   if (consumerKey.secp256k1) {
     const pubkey = fromBase64(consumerKey.secp256k1);
     if (pubkey)
-      return toBase64(new Ripemd160().update(sha256(pubkey)).digest());
+      return toBase64(ripemd160(sha256(pubkey)));
   }
   return raw;
 }
