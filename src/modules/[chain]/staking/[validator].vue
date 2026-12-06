@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { parseCoins } from '@cosmjs/stargate';
 import {
   useBankStore,
   useBlockchain,
@@ -12,7 +11,7 @@ import {
 import { onMounted, computed, ref } from 'vue';
 import { Icon } from '@iconify/vue';
 import CommissionRate from '@/components/ValidatorCommissionRate.vue';
-import { consensusPubkeyToHexAddress, operatorAddressToAccount, pubKeyToValcons } from '@/libs';
+import { consensusPubkeyToHexAddress, operatorAddressToAccount, parseCoins, pubKeyToValcons } from '@/libs';
 import {
   PageRequest,
   type Coin,
