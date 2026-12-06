@@ -224,7 +224,7 @@ export const useIndexModule = defineStore('module-index', {
       const load = ++dashboardLoad;
       this.$reset();
       this.initCoingecko();
-      useMintStore().fetchInflation();
+      // Inflation is already loaded by useBlockchain().initial() (useMintStore().initial()).
       useDistributionStore()
         .fetchCommunityPool()
         .then((x) => {
