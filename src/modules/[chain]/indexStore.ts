@@ -78,6 +78,7 @@ export const useIndexModule = defineStore('module-index', {
         total_volumes: [] as number[],
       },
       communityPool: [] as { amount: string; denom: string }[],
+      communityPoolError: false,
       tally: {} as Record<string, Tally>,
     };
   },
@@ -196,10 +197,13 @@ export const useIndexModule = defineStore('module-index', {
           title: 'Community Pool',
           color: 'primary',
           icon: 'mdi-bank',
-          stats: formatter.formatTokens(
-            // @ts-ignore
-            this.communityPool?.filter((x: Coin) => x.denom === staking.params.bond_denom)
-          ),
+          // @ts-ignore -- `this` in this getter isn't typed with the state (see communityPool below)
+          stats: this.communityPoolError
+            ? 'Unavailable'
+            : formatter.formatTokens(
+                // @ts-ignore
+                this.communityPool?.filter((x: Coin) => x.denom === staking.params.bond_denom)
+              ),
           change: 0,
         },
       ];
@@ -226,6 +230,12 @@ export const useIndexModule = defineStore('module-index', {
               amount: String(parseInt(t.amount)),
               denom: t.denom,
             }));
+        })
+        .catch((e) => {
+          // Without this the failure surfaces as an unhandled promise rejection.
+          // The other dashboard cards are loaded independently and keep rendering.
+          this.communityPoolError = true;
+          console.warn('Community pool unavailable:', e?.message || e);
         });
       // const gov = useGovStore();
       // gov.fetchProposals('2').then((x) => {
