@@ -184,14 +184,22 @@ export const useDashboard = defineStore('dashboard', {
           });
       });
 
-      const currencies = ['usd, cny']; // usd,cny,eur,jpy,krw,sgd,hkd
+      // No configured asset is listed on CoinGecko (e.g. QBTC): there is nothing to price.
+      if (coinIds.length === 0) return;
+
+      const currencies = ['usd', 'cny']; // usd,cny,eur,jpy,krw,sgd,hkd
       get(
         `${coingeckoUrl}/api/v3/simple/price?include_24hr_change=true&vs_currencies=${currencies.join(
           ','
         )}&ids=${coinIds.join(',')}`
-      ).then((x) => {
-        this.prices = x;
-      });
+      )
+        .then((x) => {
+          this.prices = x;
+        })
+        .catch((e) => {
+          // CoinGecko's public API is rate-limited; without prices the UI just shows no fiat values.
+          console.warn('CoinGecko prices unavailable:', e?.message || e);
+        });
     },
     async loadingFromRegistry() {
       if (this.status === LoadingStatus.Empty) {
