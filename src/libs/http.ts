@@ -1,11 +1,40 @@
 import fetch from 'cross-fetch';
 
+interface SharedResponse {
+  ok: boolean;
+  status: number;
+  statusText: string;
+  body: string;
+}
+
+// Identical requests that are already in flight share one network request.
+// Entries are removed as soon as the request settles, so nothing is cached.
+const inflight = new Map<string, Promise<SharedResponse>>();
+
+function fetchShared(url: string): Promise<SharedResponse> {
+  let pending = inflight.get(url);
+  if (!pending) {
+    pending = fetch(url)
+      .then(async (response) => ({
+        ok: response.ok,
+        status: response.status,
+        statusText: response.statusText,
+        body: response.ok ? await response.text() : '',
+      }))
+      .finally(() => inflight.delete(url));
+    inflight.set(url, pending);
+  }
+  return pending;
+}
+
+// Used by CosmosRestClient for all chain REST queries (read-only GETs).
 export async function fetchData<T>(url: string, adapter: (source: any) => Promise<T>): Promise<T> {
-  const response = await fetch(url);
+  const response = await fetchShared(url);
   if (!response.ok) {
     throw new Error(`HTTP error: ${response.status}, ${response.statusText}`);
   }
-  const data = await response.json();
+  // Each caller parses its own copy, so one caller mutating the result can't affect another.
+  const data = JSON.parse(response.body);
   return adapter(data);
 }
 
