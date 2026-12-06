@@ -26,18 +26,23 @@ const WIDGET_MODAL_IDS = ['PingConnectWallet', 'PingTokenConvert'];
 const OPEN_TIMEOUT_MS = 5000;
 
 let loading: Promise<void> | undefined;
+let failures = 0;
 
 export function loadPingWidget(): Promise<void> {
   if (!loading) {
+    // The browser remembers a module script URL that failed to load and
+    // won't fetch it again, so a retry has to use a different URL.
+    const src = failures ? `${WIDGET_SRC}?retry=${failures}` : WIDGET_SRC;
     loading = new Promise<void>((resolve, reject) => {
       const script = document.createElement('script');
       script.type = 'module';
-      script.src = WIDGET_SRC;
+      script.src = src;
       script.onload = () => resolve();
       script.onerror = () => {
         script.remove();
+        failures += 1;
         loading = undefined; // allow a retry on the next attempt
-        reject(new Error(`Failed to load ${WIDGET_SRC}`));
+        reject(new Error(`Failed to load ${src}`));
       };
       document.head.appendChild(script);
     }).then(() =>
