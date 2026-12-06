@@ -50,6 +50,14 @@ watch(
 // walletStore.$subscribe((m, s) => {
 //   console.log(m, s);
 // });
+// "Connect Wallet" is a <label for="PingConnectWallet">, which is not focusable
+// and doesn't react to Enter/Space. With tabindex="0" it becomes reachable by
+// Tab; this makes Enter/Space do what a mouse click does (open the modal).
+function activateWithKeyboard(e: KeyboardEvent) {
+  if (e.repeat) return;
+  (e.currentTarget as HTMLElement).click();
+}
+
 function walletStateChange(res: any) {
   walletStore.setConnectedWallet(res.detail?.value);
 }
@@ -236,6 +244,10 @@ onUnmounted(() => {
         v-if="!walletStore?.currentAddress"
         for="PingConnectWallet"
         class="btn btn-sm btn-primary"
+        tabindex="0"
+        role="button"
+        @keydown.enter.prevent="activateWithKeyboard"
+        @keydown.space.prevent="activateWithKeyboard"
       >
         <Icon icon="mdi:wallet" /><span class="ml-1 block">Connect Wallet</span>
       </label>
