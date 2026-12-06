@@ -129,14 +129,15 @@ export const useBlockchain = defineStore('blockchain', {
       //     global.current
       // }
       useWalletStore().$reset();
+      // The latest block doesn't depend on staking params: start it right away.
+      useBaseStore().initial();
+      useBlockModule().initial();
       if (!this.isConsumerChain) {
         await useStakingStore().init();
       }
       useBankStore().initial();
-      useBaseStore().initial();
       useGovStore().initial();
       useMintStore().initial();
-      useBlockModule().initial();
       useDistributionStore().initial();
     },
 
