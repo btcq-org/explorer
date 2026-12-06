@@ -2,3 +2,4 @@ dist/
 .github/
 *.md
 auto-imports.d.ts
+src/assets/vendor/
