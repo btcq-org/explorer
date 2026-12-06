@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { isBech32Address } from '@/libs/utils';
 import { useBlockchain, useFormatter } from '@/stores';
-import MdEditor from 'md-editor-v3';
 import { sanitizeHtml } from '@/libs/sanitize';
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
+// The Markdown renderer (~44 KB gzipped) is only downloaded when Markdown is actually rendered.
+const MdEditor = defineAsyncComponent(() => import('md-editor-v3'));
 
 import { fromBase64, toHex } from '@cosmjs/encoding';
 
