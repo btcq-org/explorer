@@ -24,6 +24,9 @@ export function colorMap(color: string) {
   }
 }
 
+// Incremented by every loadDashboard(); only the latest load may update the Community Pool card.
+let dashboardLoad = 0;
+
 const CODEMAP: Record<string, string[]> = {
   'binance.com': ['ref', 'CPA_004JZGRX6A'],
   'gate.com': ['ref', 'U1gVBl9a'],
@@ -218,12 +221,14 @@ export const useIndexModule = defineStore('module-index', {
   },
   actions: {
     async loadDashboard() {
+      const load = ++dashboardLoad;
       this.$reset();
       this.initCoingecko();
       useMintStore().fetchInflation();
       useDistributionStore()
         .fetchCommunityPool()
         .then((x) => {
+          if (load !== dashboardLoad) return; // a newer load owns the card
           this.communityPool = x?.pool
             ?.filter((t) => t.denom.length < 10)
             ?.map((t) => ({
@@ -234,6 +239,7 @@ export const useIndexModule = defineStore('module-index', {
         .catch((e) => {
           // Without this the failure surfaces as an unhandled promise rejection.
           // The other dashboard cards are loaded independently and keep rendering.
+          if (load !== dashboardLoad) return; // stale: don't hide a newer result
           this.communityPoolError = true;
           console.warn('Community pool unavailable:', e?.message || e);
         });
