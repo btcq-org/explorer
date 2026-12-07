@@ -5,6 +5,7 @@ import type { Delegation, Coin, UnbondingResponses, DelegatorRewards, WalletConn
 import { useStakingStore } from './useStakingStore';
 import { suggestKeplrChain } from '@/libs/keplr';
 import router from '@/router';
+import { sumBaseAmounts } from '@/libs/amount';
 
 export const useWalletStore = defineStore('walletStore', {
   state: () => {
@@ -37,15 +38,12 @@ export const useWalletStore = defineStore('walletStore', {
         }
       );
     },
-    stakingAmount() {
+    stakingAmount(): Coin {
       const stakingStore = useStakingStore();
-      let amt = 0;
-      let denom = stakingStore.params.bond_denom;
-      this.delegations.forEach((i) => {
-        amt += Number(i.balance.amount);
-        denom = i.balance.denom;
-      });
-      return { amount: String(amt), denom };
+      const denom = this.delegations[this.delegations.length - 1]?.balance.denom ?? stakingStore.params.bond_denom;
+      // summed as BigInt so large 18-decimal balances stay exact
+      const amount = sumBaseAmounts(this.delegations.map((i) => i.balance.amount));
+      return { amount, denom };
     },
     rewardAmount() {
       const stakingStore = useStakingStore();
@@ -53,16 +51,10 @@ export const useWalletStore = defineStore('walletStore', {
       const reward = this.rewards.total?.find((x: Coin) => x.denom === stakingStore.params.bond_denom);
       return reward || { amount: '0', denom: stakingStore.params.bond_denom };
     },
-    unbondingAmount() {
-      let amt = 0;
-      this.unbonding.forEach((i) => {
-        i.entries.forEach((e) => {
-          amt += Number(e.balance);
-        });
-      });
-
+    unbondingAmount(): Coin {
+      const amount = sumBaseAmounts(this.unbonding.flatMap((i) => i.entries.map((e) => e.balance)));
       const stakingStore = useStakingStore();
-      return { amount: String(amt), denom: stakingStore.params.bond_denom };
+      return { amount, denom: stakingStore.params.bond_denom };
     },
     currentAddress() {
       if (!this.connectedWallet?.cosmosAddress) return '';

@@ -16,6 +16,15 @@ interface Decimal {
   fraction: string; // no trailing zeros, may be empty
 }
 
+/**
+ * Largest shift `shiftDecimal` will perform. Every legitimate input fits well
+ * inside it (JS number strings reach e+308/e-324, Cosmos Decs have 18
+ * decimals, denom exponents are typically <= 18), while it stops crafted
+ * amounts such as "1e400000000" or bogus metadata exponents from allocating
+ * huge strings.
+ */
+const MAX_SCALE = 1000;
+
 const DECIMAL_RE = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i;
 
 /**
@@ -24,7 +33,7 @@ const DECIMAL_RE = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i;
  * as "1e+21") into display units by moving the decimal point `exponent`
  * places. Uses string arithmetic, so no precision is lost for 18-decimal
  * tokens or values above Number.MAX_SAFE_INTEGER. Returns null if `amount`
- * is not a decimal number.
+ * is not a decimal number or the shift exceeds `MAX_SCALE` places.
  */
 export function shiftDecimal(amount: string, exponent: number): Decimal | null {
   const match = DECIMAL_RE.exec(String(amount).trim());
@@ -35,6 +44,7 @@ export function shiftDecimal(amount: string, exponent: number): Decimal | null {
   const digits = (intPart + fracPart).replace(/^0+/, '');
   // number of digits after the decimal point once shifted
   const scale = fracPart.length + exponent - Number(exp);
+  if (!Number.isSafeInteger(scale) || Math.abs(scale) > MAX_SCALE) return null;
 
   let integer: string;
   let fraction: string;

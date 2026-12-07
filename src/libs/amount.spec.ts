@@ -131,6 +131,25 @@ describe('shiftDecimal', () => {
     expect(shiftDecimal('000123000', 3)).toEqual({ negative: false, integer: '123', fraction: '' });
     expect(shiftDecimal('5', 3)).toEqual({ negative: false, integer: '0', fraction: '005' });
   });
+
+  it('accepts the full range of JS number strings', () => {
+    expect(shiftDecimal('1.7976931348623157e+308', 0)?.integer).toHaveLength(309);
+    expect(shiftDecimal('5e-324', 18)?.fraction).toHaveLength(342);
+  });
+
+  // Amounts come from chain data (e.g. any {denom, amount} in a tx message) and
+  // exponents from denom metadata; neither may force a huge string allocation.
+  it.each([
+    ['1e400000000', 0],
+    ['1e-400000000', 0],
+    ['1e9999999999', 0],
+    ['1e99999999999999999999', 0],
+    ['1', 4294967295],
+    ['1', Number.NaN],
+  ])('rejects %s with exponent %s instead of expanding it', (amount, exponent) => {
+    expect(shiftDecimal(amount, exponent)).toBeNull();
+    expect(formatBaseAmount(amount, exponent)).toBeNull();
+  });
 });
 
 describe('sumBaseAmounts', () => {
