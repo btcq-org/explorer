@@ -44,9 +44,28 @@ function fetchShared(url: string): Promise<SharedResponse> {
   return pending;
 }
 
+// Stops waiting for a shared request when `signal` fires, rejecting with its
+// reason. The shared request itself is not aborted: other callers waiting on it
+// still get the result, and SHARED_REQUEST_TIMEOUT_MS still bounds it.
+function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
 // Used by CosmosRestClient for all chain REST queries (read-only GETs).
-export async function fetchData<T>(url: string, adapter: (source: any) => Promise<T>): Promise<T> {
-  const response = await fetchShared(url);
+// `signal` lets one caller give up (e.g. the block poller's deadline) without
+// cancelling the request for others sharing it.
+export async function fetchData<T>(
+  url: string,
+  adapter: (source: any) => Promise<T>,
+  signal?: AbortSignal
+): Promise<T> {
+  const response = await untilAborted(fetchShared(url), signal);
   if (!response.ok) {
     throw new Error(`HTTP error: ${response.status}, ${response.statusText}`);
   }
