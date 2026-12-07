@@ -10,7 +10,10 @@
  *
  * - Hovering/focusing/touching such a label starts the download early.
  * - Clicking it before the widget is ready waits for the widget, then opens
- *   the modal the label points at.
+ *   the modal the label points at. Repeated clicks while waiting are merged
+ *   into one activation, and opening never closes a modal that is already
+ *   open. If the widget isn't ready within OPEN_TIMEOUT_MS of the first
+ *   click, the activation is dropped rather than popping up later.
  */
 
 const WIDGET_SRC =
@@ -66,9 +69,11 @@ function widgetModalId(target: EventTarget | null): string | undefined {
   return undefined;
 }
 
-function waitForElement(id: string): Promise<HTMLElement | null> {
+// Activations waiting for the widget, by modal id.
+const pendingOpens = new Set<string>();
+
+function waitForElement(id: string, deadline: number): Promise<HTMLElement | null> {
   return new Promise((resolve) => {
-    const deadline = performance.now() + OPEN_TIMEOUT_MS;
     const check = () => {
       const el = document.getElementById(id);
       if (el || performance.now() > deadline) resolve(el);
@@ -82,27 +87,63 @@ function onIntent(e: Event) {
   if (widgetModalId(e.target)) loadPingWidget().catch(() => undefined);
 }
 
+// Do what activating the label would have done: focus the checkbox (which
+// also lets the hover dropdown the label sits in close) and check it. Never
+// uncheck it: the modal may already be open (e.g. a later native click).
+function openModal(el: HTMLElement) {
+  el.focus();
+  if (!(el as HTMLInputElement).checked) el.click();
+}
+
+function openWhenReady(id: string) {
+  if (pendingOpens.has(id)) return; // already waiting for this modal
+  pendingOpens.add(id);
+  // One deadline from the first click through download, registration of the
+  // widget's tags and creation of the modal.
+  const deadline = performance.now() + OPEN_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`#${id} not ready after ${OPEN_TIMEOUT_MS} ms`)),
+      OPEN_TIMEOUT_MS
+    );
+  });
+  Promise.race([
+    loadPingWidget().then(() => waitForElement(id, deadline)),
+    timedOut,
+  ])
+    .then((el) => {
+      if (!el) throw new Error(`#${id} not ready after ${OPEN_TIMEOUT_MS} ms`);
+      openModal(el);
+    })
+    .catch((err) => console.error('wallet widget unavailable:', err))
+    .finally(() => {
+      clearTimeout(timer);
+      pendingOpens.delete(id);
+    });
+}
+
 function onClick(e: MouseEvent) {
   const id = widgetModalId(e.target);
   if (!id) return;
   // Don't let the label activate (there is nothing to toggle yet). Other
   // click handlers on the label, e.g. `dialog.open(...)`, still run.
   e.preventDefault();
-  loadPingWidget()
-    .then(() => waitForElement(id))
-    // Do what activating the label would have done: focus the checkbox (which
-    // also lets the hover dropdown the label sits in close) and toggle it.
-    .then((el) => {
-      el?.focus();
-      el?.click();
-    })
-    .catch((err) => console.error('wallet widget unavailable:', err));
+  openWhenReady(id);
 }
 
 let installed = false;
 
-export function installPingWidgetLoader() {
-  if (installed) return;
+// Returns a function that removes the listeners again.
+export function installPingWidgetLoader(): () => void {
+  const uninstall = () => {
+    document.removeEventListener('pointerover', onIntent, { capture: true });
+    document.removeEventListener('focusin', onIntent, { capture: true });
+    document.removeEventListener('touchstart', onIntent, { capture: true });
+    document.removeEventListener('click', onClick, { capture: true });
+    installed = false;
+  };
+  if (installed) return uninstall;
   installed = true;
   document.addEventListener('pointerover', onIntent, {
     capture: true,
@@ -114,4 +155,5 @@ export function installPingWidgetLoader() {
     passive: true,
   });
   document.addEventListener('click', onClick, { capture: true });
+  return uninstall;
 }
