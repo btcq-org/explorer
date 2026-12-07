@@ -243,7 +243,7 @@ function mapEvents(events: { type: string; attributes: { key: string; value: str
   const coinsAsString = attributes.map((x: any) => x.amount).join(',');
   const coins = parseCoins(coinsAsString);
 
-  return coins.map((coin) => format.formatToken(coin)).join(', ');
+  return coins.map((coin) => format.formatTokenExact(coin)).join(', ');
 }
 
 function mapDelegators(messages: any[]) {
@@ -393,7 +393,7 @@ function mapDelegators(messages: any[]) {
               </div>
 
               <div class="ml-3 flex flex-col">
-                <h4>{{ v.min_self_delegation }} {{ staking.params.bond_denom }}</h4>
+                <h4>{{ format.formatTokenExact({ amount: v.min_self_delegation, denom: staking.params.bond_denom }) }}</h4>
                 <span class="text-sm">{{ $t('staking.min_self') }}</span>
               </div>
             </div>
@@ -571,7 +571,7 @@ function mapDelegators(messages: any[]) {
                 {{ delegation.delegator_address }}
               </td>
               <td class="truncate text-primary">
-                {{ format.formatToken(balance) }}
+                {{ format.formatTokenExact(balance) }}
               </td>
             </tr>
           </tbody>

@@ -9,6 +9,7 @@ import utc from 'dayjs/plugin/utc';
 import localeData from 'dayjs/plugin/localeData';
 import { fromBase64, fromHex, toHex } from '@cosmjs/encoding';
 import { consensusPubkeyToHexAddress, get } from '@/libs';
+import { EXACT, formatBaseAmount } from '@/libs/amount';
 import type { Coin, DenomTrace } from '@/types';
 import type { Asset } from '@/types/chaindata';
 
@@ -252,52 +253,66 @@ export const useFormatter = defineStore('formatter', {
       }
       return 0;
     },
+    /**
+     * Resolves the unit a token is displayed in: the largest denom unit of the
+     * asset (e.g. QBTC, exponent 8). Falls back to the raw base denom with
+     * exponent 0 when the asset is unknown.
+     */
+    displayUnit(denom: string, mode = 'local'): { denom: string; exponent: number } {
+      let conf =
+        mode === 'local'
+          ? this.blockchain.current?.assets?.find(
+              // @ts-ignore
+              (x) => x.base === denom || x.base.denom === denom
+            )
+          : this.findGlobalAssetConfig(denom);
+
+      if (denom && denom.startsWith('ibc/')) {
+        conf = this.ibcMetadata[denom.replace('ibc/', '')];
+        if (!conf) {
+          this.fetchDenomMetadata(denom.replace('ibc/', ''));
+        }
+      }
+
+      if (conf) {
+        let unit = { exponent: 0, denom: '' };
+        // find the max exponent for display
+        conf.denom_units.forEach((x) => {
+          if (x.exponent >= unit.exponent) {
+            unit = x;
+          }
+        });
+        if (unit && unit.exponent > 0) {
+          return { denom: unit.denom.toUpperCase(), exponent: unit.exponent };
+        }
+      }
+      return { denom, exponent: 0 };
+    },
+    /**
+     * Formats a coin in its display unit. `fmt` is a numeral format for
+     * intentionally rounded/abbreviated views; pass `EXACT` (or use
+     * `formatTokenExact`) to show every digit of the amount.
+     */
     formatToken(token?: { denom: string; amount: string }, withDenom = true, fmt = '0,0.[0]', mode = 'local'): string {
       if (token && token.amount && token?.denom) {
-        let amount = Number(token.amount);
-        let denom = token.denom;
-
-        let conf =
-          mode === 'local'
-            ? this.blockchain.current?.assets?.find(
-                // @ts-ignore
-                (x) => x.base === token.denom || x.base.denom === token.denom
-              )
-            : this.findGlobalAssetConfig(token.denom);
-
-        if (denom && denom.startsWith('ibc/')) {
-          conf = this.ibcMetadata[denom.replace('ibc/', '')];
-          if (!conf) {
-            this.fetchDenomMetadata(denom.replace('ibc/', ''));
-          }
-        }
-
-        if (conf) {
-          let unit = { exponent: 0, denom: '' };
-          // find the max exponent for display
-          conf.denom_units.forEach((x) => {
-            if (x.exponent >= unit.exponent) {
-              unit = x;
-            }
-          });
-          if (unit && unit.exponent > 0) {
-            amount = amount / Math.pow(10, unit.exponent || 6);
-            denom = unit.denom.toUpperCase();
-          }
-        }
-        if (amount < 0.000001) {
-          return `0 ${denom.substring(0, 10)}`;
-        }
-        if (amount < 0.01) {
-          fmt = '0.[000000]';
-        }
-        return `${numeral(amount).format(fmt)} ${withDenom ? denom.substring(0, 10) : ''}`;
+        const unit = this.displayUnit(token.denom, mode);
+        const amount = formatBaseAmount(token.amount, unit.exponent, fmt);
+        if (amount === null) return '-';
+        return `${amount} ${withDenom ? unit.denom.substring(0, 10) : ''}`;
       }
       return '-';
     },
     formatTokens(tokens?: { denom: string; amount: string }[], withDenom = true, fmt = '0.0a'): string {
       if (!tokens) return '';
       return tokens.map((x) => this.formatToken(x, withDenom, fmt)).join(', ');
+    },
+    /** Formats a coin with full display-unit precision, e.g. "1.23456789 QBTC". */
+    formatTokenExact(token?: { denom: string; amount: string }, withDenom = true, mode = 'local'): string {
+      return this.formatToken(token, withDenom, EXACT, mode);
+    },
+    /** Formats coins with full display-unit precision. */
+    formatTokensExact(tokens?: { denom: string; amount: string }[], withDenom = true): string {
+      return this.formatTokens(tokens, withDenom, EXACT);
     },
     calculateBondedRatio(pool: { bonded_tokens: string; not_bonded_tokens: string } | undefined) {
       if (pool && pool.bonded_tokens) {

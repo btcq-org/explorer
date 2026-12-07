@@ -179,7 +179,7 @@ const tab = ref('detail');
         <ul class="menu mt-5">
           <li v-for="b in balances.balances">
             <a class="flex justify-between"
-              ><span>{{ format.formatToken(b) }}</span> {{ b.amount }}
+              ><span>{{ format.formatTokenExact(b) }}</span> {{ b.amount }}
             </a>
           </li>
           <li v-if="balances.pagination?.total === '0'" class="my-10 text-center">

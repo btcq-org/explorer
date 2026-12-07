@@ -368,28 +368,28 @@ const amount = computed({
         <div class="bg-gray-100 dark:bg-[#373f59] rounded-sm px-4 py-3">
           <div class="text-sm mb-1">{{ $t('account.balance') }}</div>
           <div class="text-lg font-semibold text-main">
-            {{ format.formatToken(walletStore.balanceOfStakingToken, true, '0,0.[000000]') }}
+            {{ format.formatTokenExact(walletStore.balanceOfStakingToken) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.balanceOfStakingToken) }}</div>
         </div>
         <div class="bg-gray-100 dark:bg-[#373f59] rounded-sm px-4 py-3">
           <div class="text-sm mb-1">{{ $t('module.staking') }}</div>
           <div class="text-lg font-semibold text-main">
-            {{ format.formatToken(walletStore.stakingAmount, true, '0,0.[000000]') }}
+            {{ format.formatTokenExact(walletStore.stakingAmount) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.stakingAmount) }}</div>
         </div>
         <div class="bg-gray-100 dark:bg-[#373f59] rounded-sm px-4 py-3">
           <div class="text-sm mb-1">{{ $t('index.reward') }}</div>
           <div class="text-lg font-semibold text-main">
-            {{ format.formatToken(walletStore.rewardAmount, true, '0,0.[000000]') }}
+            {{ format.formatTokenExact(walletStore.rewardAmount) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.rewardAmount) }}</div>
         </div>
         <div class="bg-gray-100 dark:bg-[#373f59] rounded-sm px-4 py-3">
           <div class="text-sm mb-1">{{ $t('index.unbonding') }}</div>
           <div class="text-lg font-semibold text-main">
-            {{ format.formatToken(walletStore.unbondingAmount, true, '0,0.[000000]') }}
+            {{ format.formatTokenExact(walletStore.unbondingAmount) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.unbondingAmount) }}</div>
         </div>
@@ -418,10 +418,10 @@ const amount = computed({
                   {{ format.validatorFromBech32(item?.delegation?.validator_address) }}
                 </RouterLink>
               </td>
-              <td>{{ format.formatToken(item?.balance, true, '0,0.[000000]') }}</td>
+              <td>{{ format.formatTokenExact(item?.balance) }}</td>
               <td>
                 {{
-                  format.formatTokens(
+                  format.formatTokensExact(
                     walletStore?.rewards?.rewards?.find(
                       (el) => el?.validator_address === item?.delegation?.validator_address
                     )?.reward
