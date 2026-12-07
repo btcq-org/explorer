@@ -129,13 +129,16 @@ export const useBlockchain = defineStore('blockchain', {
       //     global.current
       // }
       useWalletStore().$reset();
+      // Inflation doesn't depend on staking: load it (the only inflation request
+      // on startup) before waiting for staking, so a slow or failing staking
+      // request can't delay or prevent it.
+      useMintStore().initial();
       if (!this.isConsumerChain) {
         await useStakingStore().init();
       }
       useBankStore().initial();
       useBaseStore().initial();
       useGovStore().initial();
-      useMintStore().initial();
       useBlockModule().initial();
       useDistributionStore().initial();
     },
