@@ -25,4 +25,5 @@ const REFRESH_INTERVAL = import.meta.env.VITE_REFRESH_INTERVAL || 6000; // 6 sec
 
 // Fetch the latest block every 6s: one request at a time, paused while the tab is hidden.
 const blockStore = useBaseStore();
-startPolling(() => blockStore.fetchLatest(), Number(REFRESH_INTERVAL));
+// A request that stalls is aborted after a deadline, and polling carries on.
+startPolling((signal) => blockStore.fetchLatest(signal), Number(REFRESH_INTERVAL));

@@ -1,7 +1,11 @@
 import fetch from 'cross-fetch';
 
-export async function fetchData<T>(url: string, adapter: (source: any) => Promise<T>): Promise<T> {
-  const response = await fetch(url);
+export async function fetchData<T>(
+  url: string,
+  adapter: (source: any) => Promise<T>,
+  signal?: AbortSignal
+): Promise<T> {
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`HTTP error: ${response.status}, ${response.statusText}`);
   }

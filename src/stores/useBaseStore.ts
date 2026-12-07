@@ -76,15 +76,18 @@ export const useBaseStore = defineStore('baseStore', {
     async clearRecentBlocks() {
       this.recents = [];
     },
-    async fetchLatest() {
+    // `signal` aborts the requests (the block poller's deadline). An aborted
+    // call doesn't update the latest block or the recent blocks.
+    async fetchLatest(signal?: AbortSignal) {
       if (!this.hasRpc) return this.latest;
       try {
-        this.latest = await this.blockchain.rpc?.getBaseBlockLatest();
+        this.latest = await this.blockchain.rpc?.getBaseBlockLatest(signal);
         this.connected = true;
       } catch (error) {
         console.error('Error fetching latest block:', error);
         this.connected = false;
       }
+      if (signal?.aborted) return this.latest;
       if (!this.earliest || this.earliest?.block?.header?.chain_id != this.latest?.block?.header?.chain_id) {
         //reset earliest and recents
         this.earliest = this.latest;
@@ -92,7 +95,8 @@ export const useBaseStore = defineStore('baseStore', {
       }
       //check if the block exists in recents
       if (this.recents.findIndex((x) => x?.block_id?.hash === this.latest?.block_id?.hash) === -1) {
-        const newBlocks = await this.fetchNewBlocks();
+        const newBlocks = await this.fetchNewBlocks(signal);
+        if (signal?.aborted) return this.latest;
         const combined = [...this.recents, ...newBlocks];
         this.recents = combined.slice(-RECENT_BLOCKS_LIMIT);
       }
@@ -103,7 +107,7 @@ export const useBaseStore = defineStore('baseStore', {
      * Only fetches blocks with height greater than this.recents[-1].block.header.height.
      * Returns an array of new blocks to be added to recents.
      */
-    async fetchNewBlocks() {
+    async fetchNewBlocks(signal?: AbortSignal) {
       if (!this.latest?.block?.header?.height) return [];
       if (!FETCH_ALL_BLOCKS) return [this.latest];
       const oldHeight = Number(this.recents[this.recents.length - 1]?.block?.header?.height);
@@ -111,7 +115,8 @@ export const useBaseStore = defineStore('baseStore', {
       let newBlocks = [];
       // Fetch all blocks between oldHeight+1 and less than newHeight
       for (let h = oldHeight + 1; h < newHeight; h++) {
-        const block = await this.fetchBlock(h);
+        if (signal?.aborted) break;
+        const block = await this.fetchBlock(h, signal);
         if (!block?.block?.header?.height) continue; // skip if block not found
         newBlocks.push(block);
       }
@@ -125,9 +130,9 @@ export const useBaseStore = defineStore('baseStore', {
     async fetchLatestValidators(offset = 0) {
       return this.blockchain.rpc.getBaseValidatorsetLatest(offset);
     },
-    async fetchBlock(height?: number | string) {
+    async fetchBlock(height?: number | string, signal?: AbortSignal) {
       try {
-        const block = await this.blockchain.rpc.getBaseBlockAt(String(height));
+        const block = await this.blockchain.rpc.getBaseBlockAt(String(height), signal);
         this.connected = true;
         return block;
       } catch (error) {
