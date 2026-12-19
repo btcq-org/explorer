@@ -23,12 +23,18 @@ export class BaseRestClient<R extends AbstractRegistry> {
     this.registry = registry;
     this.version = version || 'v0.40';
   }
-  async request<T>(request: Request<T>, args: Record<string, any>, query = '', adapter?: (source: any) => Promise<T>) {
+  async request<T>(
+    request: Request<T>,
+    args: Record<string, any>,
+    query = '',
+    adapter?: (source: any) => Promise<T>,
+    signal?: AbortSignal
+  ) {
     let url = `${request.url.startsWith('http') ? '' : this.endpoint}${request.url}${query}`;
     Object.keys(args).forEach((k) => {
       url = url.replace(`{${k}}`, args[k] || '');
     });
-    return fetchData<T>(url, adapter || request.adapter);
+    return fetchData<T>(url, adapter || request.adapter, signal);
   }
   async get<T>(request: Request<T>, args: Record<string, any>, query = '') {
     let url = `${request.url.startsWith('http') ? '' : this.endpoint}${request.url}${query}`;
@@ -258,11 +264,11 @@ export class CosmosRestClient extends BaseRestClient<RequestRegistry> {
   async getBaseAbciQuery() {
     return this.request(this.registry.base_tendermint_abci_query, {});
   }
-  async getBaseBlockLatest() {
-    return this.request(this.registry.base_tendermint_block_latest, {});
+  async getBaseBlockLatest(signal?: AbortSignal) {
+    return this.request(this.registry.base_tendermint_block_latest, {}, '', undefined, signal);
   }
-  async getBaseBlockAt(height: string | number) {
-    return this.request(this.registry.base_tendermint_block_height, { height });
+  async getBaseBlockAt(height: string | number, signal?: AbortSignal) {
+    return this.request(this.registry.base_tendermint_block_height, { height }, '', undefined, signal);
   }
   async getBaseNodeInfo() {
     return this.request(this.registry.base_tendermint_node_info, {});
