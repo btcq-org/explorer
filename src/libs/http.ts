@@ -1,11 +1,57 @@
 import fetch from 'cross-fetch';
 
+interface SharedResponse {
+  ok: boolean;
+  status: number;
+  statusText: string;
+  body: string;
+}
+
+// A shared request (headers and body) that takes longer than this is aborted
+// and fails for every caller waiting on it.
+export const SHARED_REQUEST_TIMEOUT_MS = 30_000;
+
+// Identical requests that are already in flight share one network request.
+// Entries are removed as soon as the request settles or times out, so nothing
+// is cached and a stalled request can't capture later callers.
+const inflight = new Map<string, Promise<SharedResponse>>();
+
+function fetchShared(url: string): Promise<SharedResponse> {
+  const existing = inflight.get(url);
+  if (existing) return existing;
+
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Rejects callers even if the transport ignores the abort signal.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`Request timed out after ${SHARED_REQUEST_TIMEOUT_MS} ms: ${url}`);
+      reject(error);
+      controller.abort(error);
+    }, SHARED_REQUEST_TIMEOUT_MS);
+  });
+  const request = fetch(url, { signal: controller.signal }).then(async (response) => ({
+    ok: response.ok,
+    status: response.status,
+    statusText: response.statusText,
+    body: response.ok ? await response.text() : '',
+  }));
+  const pending: Promise<SharedResponse> = Promise.race([request, deadline]).finally(() => {
+    clearTimeout(timer);
+    if (inflight.get(url) === pending) inflight.delete(url);
+  });
+  inflight.set(url, pending);
+  return pending;
+}
+
+// Used by CosmosRestClient for all chain REST queries (read-only GETs).
 export async function fetchData<T>(url: string, adapter: (source: any) => Promise<T>): Promise<T> {
-  const response = await fetch(url);
+  const response = await fetchShared(url);
   if (!response.ok) {
     throw new Error(`HTTP error: ${response.status}, ${response.statusText}`);
   }
-  const data = await response.json();
+  // Each caller parses its own copy, so one caller mutating the result can't affect another.
+  const data = JSON.parse(response.body);
   return adapter(data);
 }
 
