@@ -83,7 +83,7 @@
     "unplugin-auto-import": "^0.13.0",
     "unplugin-vue-components": "^0.23.0",
     "unplugin-vue-define-options": "1.1.4",
-    "vite": "^4.4.9",
+    "vite": "^6.4.6",
     "vite-plugin-pages": "^0.28.0",
     "vitest": "^4.1.12",
     "vue-json-viewer": "3",
