@@ -37,8 +37,20 @@ const { useIndexModule } = await import('@/modules/[chain]/indexStore');
 const INFLATION_PATH = '/cosmos/mint/v1beta1/inflation';
 const PARAMS_PATH = '/cosmos/staking/v1beta1/params';
 
-const json = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body });
-const unavailable = () => ({ ok: false, status: 503, statusText: 'Service Unavailable', json: async () => ({}) });
+const json = (body: unknown) => ({
+  ok: true,
+  status: 200,
+  statusText: 'OK',
+  json: async () => body,
+  text: async () => JSON.stringify(body),
+});
+const unavailable = () => ({
+  ok: false,
+  status: 503,
+  statusText: 'Service Unavailable',
+  json: async () => ({}),
+  text: async () => '{}',
+});
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
