@@ -36,6 +36,16 @@
     <meta name="twitter:image:alt" content="qBTC Explorer" />
 
     <link rel="stylesheet" type="text/css" href="/loader.css" />
+    <script type="importmap">
+      {
+        "integrity": {
+          "https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/main-38c9029b.js": "sha384-i82wpzCFCLcAZW2q48hlzxsOQbCk0WY+SIyixlgrfHVzyOvIC+QQNgcl/OKYmXZh",
+          "https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/query.lcd-de494f2b.js": "sha384-WguOPxohC5b1yXsau8M3tYmn9/mx2pR/lF88tynvj8WEcNKAH+bML9OPFrTpA6ck",
+          "https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/query.rpc.Query-d4ab31fe.js": "sha384-scZChWKir07/JPhHxfKFVoSwyBuGUvnpDu47ux+HgFuECX1F6Ko1o2ipUTuU6jR6",
+          "https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/tx.rpc.msg-7c605378.js": "sha384-tZEFUoKXFboEuD/ANXmETVWMSBCkRKdINj8CGnQOmLWsXuZl+t+1tDh2+xlz/xou"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app">
@@ -72,6 +82,18 @@
       });
       gtag('config', 'G-SSBKVF3GMX');
     </script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@ping-pub/widget@latest/dist/widget.min.js"></script>
+    <!--
+      @ping-pub/widget (renders <ping-connect-wallet>). Pinned to an exact
+      version with Subresource Integrity on the entry and, via the import map
+      in <head>, on every chunk it imports. To upgrade: bump the version in
+      all URLs and recompute every hash, e.g.
+        curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A
+    -->
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/widget.js"
+      integrity="sha384-49UblCaXZFzOs9dN9H4NfSdEqtlSLcu3Xox4gG09/sbpEbJMkuo9SMoDvT551otz"
+      crossorigin="anonymous"
+    ></script>
   </body>
 </html>
