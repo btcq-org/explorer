@@ -82,18 +82,5 @@
       });
       gtag('config', 'G-SSBKVF3GMX');
     </script>
-    <!--
-      @ping-pub/widget (renders <ping-connect-wallet>). Pinned to an exact
-      version with Subresource Integrity on the entry and, via the import map
-      in <head>, on every chunk it imports. To upgrade: bump the version in
-      all URLs and recompute every hash, e.g.
-        curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A
-    -->
-    <script
-      type="module"
-      src="https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/widget.js"
-      integrity="sha384-49UblCaXZFzOs9dN9H4NfSdEqtlSLcu3Xox4gG09/sbpEbJMkuo9SMoDvT551otz"
-      crossorigin="anonymous"
-    ></script>
   </body>
 </html>
