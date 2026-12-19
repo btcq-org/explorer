@@ -1,5 +1,8 @@
 <script lang="ts" setup>
-import ApexCharts from 'vue3-apexcharts';
+import { defineAsyncComponent } from 'vue';
+// ApexCharts (~140 KB gzipped) is only downloaded when this chart actually renders: on the
+// dashboard that's only for chains listed on CoinGecko, so it stays out of the initial load.
+const ApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'));
 import { getMarketPriceChartConfig } from './apexChartConfig';
 import { useIndexModule } from '@/modules/[chain]/indexStore';
 import { computed, ref } from '@vue/reactivity';
