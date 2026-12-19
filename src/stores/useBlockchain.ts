@@ -133,13 +133,14 @@ export const useBlockchain = defineStore('blockchain', {
       // on startup) before waiting for staking, so a slow or failing staking
       // request can't delay or prevent it.
       useMintStore().initial();
+      // The latest block doesn't depend on staking params: start it right away.
+      useBaseStore().initial();
+      useBlockModule().initial();
       if (!this.isConsumerChain) {
         await useStakingStore().init();
       }
       useBankStore().initial();
-      useBaseStore().initial();
       useGovStore().initial();
-      useBlockModule().initial();
       useDistributionStore().initial();
     },
 
