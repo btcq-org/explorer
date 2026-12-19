@@ -16,8 +16,14 @@
  *   click, the activation is dropped rather than popping up later.
  */
 
+// Pinned to an exact version with Subresource Integrity on the entry and, via
+// the import map in index.html's <head>, on every chunk it imports. To upgrade:
+// bump the version here and in the import map, and recompute every hash, e.g.
+//   curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A
 const WIDGET_SRC =
-  'https://cdn.jsdelivr.net/npm/@ping-pub/widget@latest/dist/widget.min.js';
+  'https://cdn.jsdelivr.net/npm/@ping-pub/widget@0.3.12/dist/widget.js';
+const WIDGET_INTEGRITY =
+  'sha384-49UblCaXZFzOs9dN9H4NfSdEqtlSLcu3Xox4gG09/sbpEbJMkuo9SMoDvT551otz';
 const WIDGET_TAGS = [
   'ping-connect-wallet',
   'ping-tx-dialog',
@@ -40,6 +46,8 @@ export function loadPingWidget(): Promise<void> {
       const script = document.createElement('script');
       script.type = 'module';
       script.src = src;
+      script.integrity = WIDGET_INTEGRITY;
+      script.crossOrigin = 'anonymous';
       script.onload = () => resolve();
       script.onerror = () => {
         script.remove();
