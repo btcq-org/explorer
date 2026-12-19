@@ -1,9 +1,43 @@
 import { defineStore } from 'pinia';
+import fetch from 'cross-fetch';
 import { get } from '@/libs/http';
 import type { ChainConfig, DirectoryChainConfig, Endpoint, LocalChainConfig } from '@/types/chaindata';
 import { ConfigSource, NetworkType } from '@/types/chaindata';
 import { useBlockchain } from './useBlockchain';
 import { coingeckoUrl } from '@/stores';
+
+type PriceQuote = Record<string, Record<string, number | null>>;
+
+const isRecord = (x: unknown): x is Record<string, unknown> =>
+  typeof x === 'object' && x !== null && !Array.isArray(x);
+
+// A /simple/price answer for `ids`: { [coinId]: { usd: 1.2, usd_24h_change: -0.5, ... } }.
+// Error bodies such as {"status":{"error_code":429}} have keys that aren't requested ids.
+function isPriceQuote(x: unknown, ids: string[]): x is PriceQuote {
+  return (
+    isRecord(x) &&
+    Object.entries(x).every(
+      ([id, coin]) =>
+        ids.includes(id) &&
+        isRecord(coin) &&
+        Object.values(coin).every((v) => v === null || typeof v === 'number')
+    )
+  );
+}
+
+// CoinGecko answers rate limiting (HTTP 429) and other errors with a JSON body
+// too, so check the status and the shape before using the response as prices.
+async function fetchPriceQuote(url: string, ids: string[]): Promise<PriceQuote> {
+  const response = await fetch(url, { referrerPolicy: 'origin-when-cross-origin' });
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+  const quote: unknown = await response.json();
+  if (!isPriceQuote(quote, ids)) {
+    throw new Error('unexpected price response');
+  }
+  return quote;
+}
 
 function apiConverter(api: any[]) {
   if (!api) return [];
@@ -164,7 +198,7 @@ export const useDashboard = defineStore('dashboard', {
       await this.loadingFromLocal();
       //await this.loadingFromRegistry()
     },
-    loadingPrices() {
+    async loadingPrices() {
       const coinIds = [] as string[];
       const keys = Object.keys(this.chains); // load all blockchain
       // Object.keys(this.favoriteMap) //only load favorite once it has too many chains
@@ -184,14 +218,22 @@ export const useDashboard = defineStore('dashboard', {
           });
       });
 
-      const currencies = ['usd, cny']; // usd,cny,eur,jpy,krw,sgd,hkd
-      get(
-        `${coingeckoUrl}/api/v3/simple/price?include_24hr_change=true&vs_currencies=${currencies.join(
-          ','
-        )}&ids=${coinIds.join(',')}`
-      ).then((x) => {
-        this.prices = x;
-      });
+      // No configured asset is listed on CoinGecko (e.g. QBTC): there is nothing to price.
+      if (coinIds.length === 0) return;
+
+      const currencies = ['usd', 'cny']; // usd,cny,eur,jpy,krw,sgd,hkd
+      try {
+        this.prices = await fetchPriceQuote(
+          `${coingeckoUrl}/api/v3/simple/price?include_24hr_change=true&vs_currencies=${currencies.join(
+            ','
+          )}&ids=${coinIds.join(',')}`,
+          coinIds
+        );
+      } catch (e: any) {
+        // CoinGecko's public API is rate-limited. Keep the last prices we got
+        // (or none): the UI then shows older or no fiat values.
+        console.warn('CoinGecko prices unavailable:', e?.message || e);
+      }
     },
     async loadingFromRegistry() {
       if (this.status === LoadingStatus.Empty) {
