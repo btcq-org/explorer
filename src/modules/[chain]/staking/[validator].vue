@@ -23,7 +23,7 @@ import {
 } from '@/types';
 import PaginationBar from '@/components/PaginationBar.vue';
 import { fromBase64, toBase64 } from '@cosmjs/encoding';
-import { stringToUint8Array, uint8ArrayToString } from '@/libs/utils';
+import { safeExternalUrl, stringToUint8Array, uint8ArrayToString } from '@/libs/utils';
 
 const props = defineProps(['validator', 'chain']);
 
@@ -299,11 +299,17 @@ function mapDelegators(messages: any[]) {
                   >{{ $t('staking.website') }}:
                 </span>
                 <a
-                  :href="v?.description?.website || '#'"
-                  :class="v?.description?.website ? 'cursor-pointer' : 'cursor-default'"
+                  v-if="safeExternalUrl(v?.description?.website)"
+                  :href="safeExternalUrl(v?.description?.website)"
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  class="cursor-pointer"
                 >
-                  {{ v.description?.website || '-' }}
+                  {{ v.description?.website }}
                 </a>
+                <span v-else class="cursor-default">
+                  {{ v.description?.website || '-' }}
+                </span>
               </div>
               <div class="flex items-center">
                 <Icon icon="mdi-email-outline" class="text-xl mr-1" />
