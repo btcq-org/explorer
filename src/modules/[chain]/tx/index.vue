@@ -55,7 +55,7 @@ function search() {
               <RouterLink :to="`/${props.chain}/tx/${item.hash}`">{{ item.hash }}</RouterLink>
             </td>
             <td>{{ format.messages(item.tx.body.messages) }}</td>
-            <td>{{ format.formatTokens(item.tx.authInfo.fee?.amount) }}</td>
+            <td>{{ format.formatTokensExact(item.tx.authInfo.fee?.amount) }}</td>
           </tr>
         </tbody>
       </table>
