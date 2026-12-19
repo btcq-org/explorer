@@ -82,4 +82,25 @@ describe('fetchData shared in-flight requests', () => {
     await fetchData(url('mint/inflation'), identity);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('gives a caller with a signal its own request, which the signal cancels', async () => {
+    let answer!: (r: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    fetchMock.mockImplementationOnce(stalledFetch);
+
+    const shared = fetchData(url('blocks/latest'), identity);
+    const controller = new AbortController();
+    const own = fetchData(url('blocks/latest'), identity, controller.signal);
+    const ownResult = expect(own).rejects.toThrow('poll deadline');
+    expect(fetchMock).toHaveBeenCalledTimes(2); // not merged into the shared request
+    const ownSignal: AbortSignal = fetchMock.mock.calls[1][1].signal;
+    expect(ownSignal).toBe(controller.signal);
+
+    controller.abort(new Error('poll deadline'));
+    await ownResult;
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false); // the shared request carries on
+
+    answer(jsonResponse({ height: '7' }));
+    await expect(shared).resolves.toEqual({ height: '7' });
+  });
 });

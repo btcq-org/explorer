@@ -49,7 +49,15 @@ function mockNetwork() {
     }
     height += 1;
     const body = block(height);
-    return settle(Promise.resolve({ ok: true, status: 200, statusText: 'OK', json: async () => body }));
+    return settle(
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: async () => body,
+        text: async () => JSON.stringify(body),
+      })
+    );
   });
 }
 
