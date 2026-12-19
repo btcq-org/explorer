@@ -420,8 +420,7 @@ async function onSubmit() {
     try {
       // Gas scales with message count: the base ceiling covers the multi-KB
       // ML-DSA signature; each extra MsgWithdrawDelegatorReward adds a bit
-      // more. The flat min fee (800) is independent of gas_limit on this
-      // chain, so over-requesting gas is harmless.
+      // more. qbtcDefaultFee prices the fee from this gas limit.
       const gas = String(
         Number(QBTC_SIGN_GAS_LIMIT) + Math.max(0, validators.length - 1) * 200000
       );

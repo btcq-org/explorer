@@ -41,8 +41,8 @@ export interface QbtcCoin {
 
 // Optional fee/gas override accepted by the provider's `sign_and_broadcast`.
 // `gas` is the gas_limit as a string; `amount` is the fee coins. When omitted,
-// the extension falls back to its hardcoded default (gas 300000, fee 800),
-// which is too low for the large ML-DSA-44 signature on staking/gov messages.
+// the extension falls back to its own default gas limit (300000), which is
+// too low for the large ML-DSA-44 signature on staking/gov messages.
 export interface QbtcFee {
   amount: QbtcCoin[];
   gas: string;
@@ -55,18 +55,33 @@ export interface QbtcSignAndBroadcastParams {
   fee?: QbtcFee;
 }
 
-// QBTC's bond/fee denom and the chain-enforced flat minimum tx fee.
+// QBTC's bond/fee denom.
 export const QBTC_FEE_DENOM = 'qbtc';
-export const QBTC_MIN_FEE_AMOUNT = '800';
 
 // The extension defaults gas_limit to 300000, but a MsgDelegate signed with
 // ML-DSA-44 consumes ~301k+ (the signature is multi-KB → high WritePerByte
-// gas), so a delegate tx runs out of gas. Request a comfortable ceiling; the
-// flat min fee (800) is unaffected by the gas_limit on this chain.
+// gas), so a delegate tx runs out of gas. Request a comfortable ceiling.
 export const QBTC_SIGN_GAS_LIMIT = '500000';
 
+// What we pay per unit of gas, in thousandths of a base unit: 25 → 0.025qbtc.
+// A validator rejects a tx whose fee is below gas_limit × its minimum gas
+// price ("insufficient fees"), so the fee must grow with the gas limit; a flat
+// 800 qbtc is below what a node with a 0.0025qbtc floor wants for 500000 gas
+// (1250). 0.025 is the price Vultisig pays on its own sends (7500 for 300000),
+// and leaves room for validators that set a higher floor than 0.0025.
+export const QBTC_GAS_PRICE_MILLI = 25;
+
+/** The fee, in base units, that pays for `gas` at QBTC_GAS_PRICE_MILLI. */
+export function qbtcFeeAmount(gas: string): string {
+  const units = Number(gas);
+  if (!Number.isSafeInteger(units) || units <= 0) {
+    throw new Error(`Invalid QBTC gas limit: ${gas}`);
+  }
+  return String(Math.ceil((units * QBTC_GAS_PRICE_MILLI) / 1000));
+}
+
 export function qbtcDefaultFee(gas: string = QBTC_SIGN_GAS_LIMIT): QbtcFee {
-  return { amount: [{ denom: QBTC_FEE_DENOM, amount: QBTC_MIN_FEE_AMOUNT }], gas };
+  return { amount: [{ denom: QBTC_FEE_DENOM, amount: qbtcFeeAmount(gas) }], gas };
 }
 
 // EIP-1193 error codes used by the QBTC provider.
