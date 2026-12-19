@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import MdEditor from 'md-editor-v3';
+import { sanitizeHtml } from '@/libs/sanitize';
 import PriceMarketChart from '@/components/charts/PriceMarketChart.vue';
 
 import { Icon } from '@iconify/vue';
@@ -312,6 +313,7 @@ const amount = computed({
       <div class="max-h-[250px] overflow-auto p-4 text-sm">
         <MdEditor
           :model-value="coinInfo.description?.en"
+          :sanitize="sanitizeHtml"
           previewOnly
         ></MdEditor>
       </div>
