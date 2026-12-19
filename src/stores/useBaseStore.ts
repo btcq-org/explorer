@@ -1,9 +1,8 @@
 import { defineStore } from 'pinia';
 import { useBlockchain } from '@/stores';
-import { decodeTxRaw, type DecodedTxRaw } from '@cosmjs/proto-signing';
 import dayjs from 'dayjs';
 import type { Block } from '@/types';
-import { hashTx } from '@/libs';
+import { decodeTxRaw, hashTx, type DecodedTxRaw } from '@/libs';
 import { fromBase64 } from '@cosmjs/encoding';
 
 const FETCH_ALL_BLOCKS = import.meta.env.VITE_FETCH_ALL_BLOCKS || false;
