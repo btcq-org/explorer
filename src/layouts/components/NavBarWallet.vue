@@ -89,6 +89,14 @@ const tipMsg = computed(() => {
     : { class: 'success', msg: 'Copy Success!' };
 });
 
+// The header button stays icon-only, so the connection state is carried by
+// the icon itself (outlined vs filled + a green dot) and by its tooltip.
+const walletStatusLabel = computed(() =>
+  walletStore.currentAddress
+    ? `Wallet connected: ${walletStore.currentAddress}`
+    : 'Wallet not connected'
+);
+
 const params = computed(() => {
   if (chainStore.chainName == 'side') {
     return JSON.stringify({
@@ -232,9 +240,16 @@ onUnmounted(() => {
   <div class="dropdown dropdown-hover dropdown-end">
     <label
       tabindex="0"
-      class="btn btn-sm btn-primary m-1 lowercase truncate !inline-flex text-xs md:!text-sm"
+      class="btn btn-sm btn-primary m-1 lowercase truncate !inline-flex text-xs md:!text-sm relative"
+      :title="walletStatusLabel"
+      :aria-label="walletStatusLabel"
     >
-      <Icon icon="mdi:wallet" />
+      <Icon :icon="walletStore.currentAddress ? 'mdi:wallet' : 'mdi:wallet-outline'" />
+      <span
+        v-if="walletStore.currentAddress"
+        class="wallet-connected-dot absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-success ring-2 ring-primary"
+        aria-hidden="true"
+      ></span>
     </label>
     <div
       tabindex="0"
