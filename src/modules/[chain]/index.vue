@@ -36,6 +36,10 @@ const isNodeVersionLoading = computed(
   () => !Array.isArray(paramStore.nodeVersion?.items) || paramStore.nodeVersion.items.length === 0
 );
 const isProposalsLoading = computed(() => govStore.loading['2'] !== LoadingStatus.Loaded);
+// The SWAP widget (<ping-token-convert>) swaps through Osmosis over IBC and
+// reads a Keplr-style wallet from localStorage. QBTC has no IBC path to
+// Osmosis and connects through Vultisig, so the widget can't work there.
+const canSwap = computed(() => blockchain.current?.bech32Prefix !== 'qbtc');
 
 onMounted(() => {
   store.loadDashboard();
@@ -458,8 +462,8 @@ const amount = computed({
         </table>
       </div>
 
-      <div class="grid grid-cols-3 gap-4 px-4 pb-6 mt-4">
-        <label for="PingTokenConvert" class="btn btn-primary text-white">{{ $t('index.btn_swap') }}</label>
+      <div class="grid gap-4 px-4 pb-6 mt-4" :class="canSwap ? 'grid-cols-3' : 'grid-cols-2'">
+        <label v-if="canSwap" for="PingTokenConvert" class="btn btn-primary text-white">{{ $t('index.btn_swap') }}</label>
         <label for="send" class="btn !bg-yes !border-yes text-white" @click="dialog.open('send', {}, updateState)">{{
           $t('account.btn_send')
         }}</label>
@@ -473,7 +477,7 @@ const amount = computed({
           $t('index.receive')
         }}</RouterLink>
       </div>
-      <Teleport to="body">
+      <Teleport v-if="canSwap" to="body">
         <ping-token-convert
           :chain-name="blockchain?.current?.prettyName"
           :endpoint="blockchain?.endpoint?.address"
