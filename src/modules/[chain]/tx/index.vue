@@ -3,7 +3,8 @@ import { computed, ref } from '@vue/reactivity';
 import { useBaseStore, useBlockchain, useFormatter } from '@/stores';
 import type { PaginatedTxs } from '@/types';
 import { useRouter } from 'vue-router';
-import { onMounted } from 'vue';
+import { onBeforeUnmount, onMounted } from 'vue';
+import { debounce, normalizeTxHash, TX_SEARCH_DEBOUNCE_MS } from '@/libs/tx-search';
 const props = defineProps(['chain']);
 const vueRouters = useRouter();
 const tab = ref('recent');
@@ -12,18 +13,28 @@ const base = useBaseStore();
 const chainStore = useBlockchain();
 
 const format = useFormatter();
-const hashReg = /^[A-Z\d]{64}$/;
 const hash = ref('');
 const current = chainStore?.current?.chainName || '';
 onMounted(() => {
   tab.value = String(vueRouters.currentRoute.value.query.tab || 'recent');
   console.log(tab.value);
 });
+const invalid = computed(() => hash.value.trim() !== '' && normalizeTxHash(hash.value) === null);
+
 function search() {
-  if (hashReg.test(hash.value)) {
-    vueRouters.push({ path: `/${current}/tx/${hash.value}` });
+  const txHash = normalizeTxHash(hash.value);
+  if (txHash) {
+    vueRouters.push({ path: `/${current}/tx/${txHash}` });
   }
 }
+// Search shortly after the user stops typing/pasting, instead of on blur;
+// Enter searches immediately.
+const debouncedSearch = debounce(search, TX_SEARCH_DEBOUNCE_MS);
+function searchNow() {
+  debouncedSearch.cancel();
+  search();
+}
+onBeforeUnmount(() => debouncedSearch.cancel());
 </script>
 <template>
   <div>
@@ -89,9 +100,14 @@ function search() {
             v-model="hash"
             type="text"
             class="input input-bordered"
+            :class="{ 'input-error': invalid }"
             placeholder="Search by Tx Hash"
-            @blur="search"
+            @input="debouncedSearch()"
+            @keyup.enter="searchNow"
           />
+          <label v-if="invalid" class="label">
+            <span class="label-text-alt text-error">A tx hash is 64 hexadecimal characters</span>
+          </label>
         </div>
       </div>
     </div>
