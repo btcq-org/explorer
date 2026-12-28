@@ -11,11 +11,11 @@
     <div class="hidden md:!block">
       <a
         class="link link-primary no-underline mr-4"
-        href="https://github.com/btcq-org/explorer/blob/master/LICENSE"
+        href="https://github.com/qbtc-net/explorer/blob/master/LICENSE"
         target="noopener noreferrer"
         >License</a
       >
-      <a class="link link-primary no-underline" href="https://github.com/btcq-org/explorer" target="noopener noreferrer"
+      <a class="link link-primary no-underline" href="https://github.com/qbtc-net/explorer" target="noopener noreferrer"
         >Github</a
       >
     </div>
