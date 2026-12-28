@@ -3,10 +3,10 @@
   "registry_name": "qbtc",
   "logo": "/logos/qbtc.svg",
   "api": [
-    "https://api.vultisig.com/qbtc-rpc"
+    "https://rest.qbtc.net"
   ],
   "rpc": [
-    "https://api.vultisig.com/qbtc-node"
+    "https://rpc.qbtc.net"
   ],
   "sdk_version": "0.53.4",
   "coin_type": "118",

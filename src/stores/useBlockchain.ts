@@ -145,16 +145,18 @@ export const useBlockchain = defineStore('blockchain', {
     },
 
     randomEndpoint(chainName: string): Endpoint | undefined {
+      const all = this.dashboard.chains[chainName]?.endpoints?.rest;
       const end = localStorage.getItem(`endpoint-${chainName}`);
       if (end) {
-        return JSON.parse(end);
-      } else {
-        const all = this.current?.endpoints?.rest;
-        if (all) {
-          const rn = Math.random();
-          const endpoint = all[Math.floor(rn * all.length)];
-          return endpoint;
-        }
+        const saved: Endpoint = JSON.parse(end);
+        // Drop a saved endpoint that is no longer configured, or returning
+        // visitors stay on an address that has been retired.
+        if (!all?.length || all.some((x) => x.address === saved.address)) return saved;
+      }
+      if (all) {
+        const rn = Math.random();
+        const endpoint = all[Math.floor(rn * all.length)];
+        return endpoint;
       }
     },
 
