@@ -70,10 +70,10 @@ onBeforeUnmount(() => debouncedSearch.cancel());
             <td colspan="4"><DataState :status="blocksStatus" empty :retry="() => base.fetchLatest()" /></td>
           </tr>
           <tr v-for="(item, index) in base.txsInRecents" :index="index" class="hover">
-            <td class="font-mono text-sm text-primary">
+            <td class="font-mono text-sm value-link">
               <RouterLink :to="`/${props.chain}/block/${item.height}`">{{ item.height }}</RouterLink>
             </td>
-            <td class="font-mono truncate text-primary" width="50%">
+            <td class="font-mono truncate value-link" width="50%">
               <RouterLink :to="`/${props.chain}/tx/${item.hash}`">{{ item.hash }}</RouterLink>
             </td>
             <td>{{ format.messages(item.tx.body.messages) }}</td>

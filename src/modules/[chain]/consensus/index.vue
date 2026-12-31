@@ -179,7 +179,7 @@ async function update() {
       <div class="grid grid-cols-1 md:!grid-cols-4 auto-cols-auto gap-4 pb-4">
         <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="font-mono text-lg font-semibold text-main">{{ rate }}</h4>
+            <h4 class="key-number text-lg font-semibold">{{ rate }}</h4>
             <span class="text-md">{{ $t('consensus.onboard_rate') }}</span>
           </div>
           <div class="avatar placeholder">
@@ -191,7 +191,7 @@ async function update() {
         <!-- Height -->
         <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="font-mono text-lg font-semibold text-main">{{ height }}</h4>
+            <h4 class="key-number text-lg font-semibold">{{ height }}</h4>
             <span class="text-md">{{ $t('account.height') }}</span>
           </div>
           <div class="avatar placeholder">
@@ -203,7 +203,7 @@ async function update() {
         <!-- Round -->
         <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="font-mono text-lg font-semibold text-main">{{ round }}</h4>
+            <h4 class="key-number text-lg font-semibold">{{ round }}</h4>
             <span class="text-md">{{ $t('consensus.round') }}</span>
           </div>
           <div class="avatar placeholder">
@@ -215,7 +215,7 @@ async function update() {
         <!-- Step -->
         <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="font-mono text-lg font-semibold text-main">{{ step }}</h4>
+            <h4 class="key-number text-lg font-semibold">{{ step }}</h4>
             <span class="text-md">{{ $t('consensus.step') }}</span>
           </div>
           <div class="avatar placeholder">

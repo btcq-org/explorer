@@ -55,7 +55,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
               role="button"
               tabindex="0"
               for="proposal-detail-modal"
-              class="font-mono text-main text-base hover:text-primary cursor-pointer"
+              class="font-mono value-link text-base cursor-pointer"
               @click="proposalInfo = item"
             >
               #{{ item?.proposal_id }}</label
@@ -65,7 +65,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
             <div>
               <RouterLink
                 :to="`/${chain.chainName}/gov/${item?.proposal_id}`"
-                class="text-main text-base mb-1 block hover:text-primary truncate"
+                class="value-link text-base mb-1 block truncate"
               >
                 {{
                   item.title
@@ -122,15 +122,15 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
 
     <div class="lg:!hidden">
       <div v-for="(item, index) in proposals?.proposals" :key="index" class="px-4 py-4">
-        <div class="text-main text-base mb-1 flex justify-between hover:text-primary">
-          <RouterLink :to="`/${chain.chainName}/gov/${item?.proposal_id}`" class="flex-1 w-0 truncate mr-4">{{
+        <div class="text-base mb-1 flex justify-between">
+          <RouterLink :to="`/${chain.chainName}/gov/${item?.proposal_id}`" class="value-link flex-1 w-0 truncate mr-4">{{
             item?.content?.title || item?.title || metaItem(item?.metadata)?.title
           }}</RouterLink>
           <label
             role="button"
             tabindex="0"
             for="proposal-detail-modal"
-            class="font-mono text-main text-base hover:text-primary cursor-pointer"
+            class="font-mono value-link text-base cursor-pointer"
             @click="proposalInfo = item"
           >
             #{{ item?.proposal_id }}</label

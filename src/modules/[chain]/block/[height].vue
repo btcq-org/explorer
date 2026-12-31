@@ -90,7 +90,7 @@ onBeforeRouteUpdate(async (to, from, next) => {
     </div>
     <div v-else-if="isFutureBlock" class="text-center overflow-x-clip">
       <div v-if="remainingBlocks > 0">
-        <div class="font-mono text-primary font-bold text-lg my-10">#{{ target }}</div>
+        <div class="key-number font-bold text-lg my-10">#{{ target }}</div>
         <Countdown :time="estimateTime" css="md:!text-5xl md:mx-5" />
         <div class="my-5">
           {{ $t('block.estimated_time') }}:
@@ -147,7 +147,7 @@ onBeforeRouteUpdate(async (to, from, next) => {
     <div v-else>
       <div class="panel px-4 pt-3 pb-4 mb-4">
         <h2 class="card-title flex flex-row justify-between">
-          <p class="font-mono">#{{ current.block?.header?.height }}</p>
+          <p class="key-number">#{{ current.block?.header?.height }}</p>
           <div class="flex" v-if="props.height">
             <RouterLink
               :to="`/${store.blockchain.chainName}/block/${height - 1}`"

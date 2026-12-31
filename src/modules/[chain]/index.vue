@@ -352,28 +352,28 @@ const amount = computed({
       >
         <div class="panel-inset px-4 py-3">
           <div class="text-sm mb-1 text-muted">{{ $t('account.balance') }}</div>
-          <div class="font-mono text-lg font-semibold text-main">
+          <div class="key-number text-lg font-semibold">
             {{ format.formatTokenExact(walletStore.balanceOfStakingToken) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.balanceOfStakingToken) }}</div>
         </div>
         <div class="panel-inset px-4 py-3">
           <div class="text-sm mb-1 text-muted">{{ $t('module.staking') }}</div>
-          <div class="font-mono text-lg font-semibold text-main">
+          <div class="key-number text-lg font-semibold">
             {{ format.formatTokenExact(walletStore.stakingAmount) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.stakingAmount) }}</div>
         </div>
         <div class="panel-inset px-4 py-3">
           <div class="text-sm mb-1 text-muted">{{ $t('index.reward') }}</div>
-          <div class="font-mono text-lg font-semibold text-main">
+          <div class="key-number text-lg font-semibold">
             {{ format.formatTokenExact(walletStore.rewardAmount) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.rewardAmount) }}</div>
         </div>
         <div class="panel-inset px-4 py-3">
           <div class="text-sm mb-1 text-muted">{{ $t('index.unbonding') }}</div>
-          <div class="font-mono text-lg font-semibold text-main">
+          <div class="key-number text-lg font-semibold">
             {{ format.formatTokenExact(walletStore.unbondingAmount) }}
           </div>
           <div class="text-sm" :class="color">${{ format.tokenValue(walletStore.unbondingAmount) }}</div>

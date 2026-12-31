@@ -101,7 +101,7 @@ function pageload(p: number) {
             <img v-if="item.logo" :src="item.logo" class="w-7 h-7" />
           </td>
           <td>{{ item.denom }}</td>
-          <td class="font-mono">{{ item.amount }}</td>
+          <td class="key-number">{{ item.amount }}</td>
           <td>{{ item.info }}</td>
           <td class="font-mono text-muted">{{ item.base }}</td>
         </tr>

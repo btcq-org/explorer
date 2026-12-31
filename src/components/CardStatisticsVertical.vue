@@ -44,7 +44,7 @@ const isPositive = controlledComputed(
     </div>
 
     <div class="">
-      <h6 class="font-mono text-lg tracking-tight text-center font-semibold mt-2 mb-1">
+      <h6 class="key-number text-lg tracking-tight text-center font-semibold mt-2 mb-1">
         <Skeleton v-if="props.status === 'loading'" class="mx-auto h-7 w-24" />
         <template v-else>{{ (props.status === 'ready' && props.stats) || '-' }}</template>
       </h6>

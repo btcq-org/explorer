@@ -22,7 +22,7 @@ const options = computed(() => {
     dataLabels: {
       enabled: false,
     },
-    colors: [tokens['series-1']],
+    colors: [tokens.accent],
     grid: { borderColor: tokens.line },
     tooltip: { theme: 'dark' },
     yaxis: { labels: { style: { colors: tokens.muted } } },

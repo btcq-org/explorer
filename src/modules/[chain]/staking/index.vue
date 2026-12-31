@@ -255,7 +255,7 @@ loadAvatars();
           </div>
         </span>
         <span>
-          <div class="font-mono font-bold">
+          <div class="key-number font-bold">
             <Skeleton v-if="inflationStatus === 'loading'" class="h-6 w-16" />
             <template v-else>{{ inflationStatus === 'ready' ? format.percent(mintStore.inflation) : '-' }}</template>
           </div>
@@ -269,7 +269,7 @@ loadAvatars();
           </div>
         </span>
         <span>
-          <div class="font-mono font-bold">
+          <div class="key-number font-bold">
             <Skeleton v-if="paramsStatus === 'loading'" class="h-6 w-16" />
             <template v-else>{{ paramsStatus === 'ready' ? formatSeconds(staking.params?.unbonding_time) : '-' }}</template>
           </div>
@@ -283,7 +283,7 @@ loadAvatars();
           </div>
         </span>
         <span>
-          <div class="font-mono font-bold">
+          <div class="key-number font-bold">
             <Skeleton v-if="slashingStatus === 'loading'" class="h-6 w-16" />
             <template v-else>{{ slashingStatus === 'ready' ? format.percent(slashing.slash_fraction_double_sign) : '-' }}</template>
           </div>
@@ -297,7 +297,7 @@ loadAvatars();
           </div>
         </span>
         <span>
-          <div class="font-mono font-bold">
+          <div class="key-number font-bold">
             <Skeleton v-if="slashingStatus === 'loading'" class="h-6 w-16" />
             <template v-else>{{ slashingStatus === 'ready' ? format.percent(slashing.slash_fraction_downtime) : '-' }}</template>
           </div>
@@ -377,7 +377,7 @@ loadAvatars();
                     </div>
 
                     <div class="flex flex-col">
-                      <span class="text-sm text-primary whitespace-nowrap overflow-hidden">
+                      <span class="text-sm value-link whitespace-nowrap overflow-hidden">
                         <RouterLink
                           :to="{
                             name: 'chain-staking-validator',

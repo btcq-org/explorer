@@ -87,7 +87,7 @@ function gotoHistory() {
             <td>
               <RouterLink
                 :to="`/${props.chain}/cosmwasm/${v.code_id}/contracts`"
-                class="font-mono truncate max-w-[200px] block text-primary"
+                class="font-mono truncate max-w-[200px] block value-link"
                 :title="v.data_hash"
               >
                 {{ v.data_hash }}

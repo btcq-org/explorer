@@ -23,7 +23,7 @@ const addFavor = (e: Event) => {
 <template>
   <RouterLink
     :to="`/${name}`"
-    class="panel hover:bg-hover flex items-center px-3 py-3 cursor-pointer"
+    class="panel panel-link flex items-center px-3 py-3 cursor-pointer"
   >
     <div class="w-8 h-8 rounded-full overflow-hidden">
       <img :src="conf.logo" />

@@ -56,7 +56,7 @@ const isConvertable = computed(() => {
     previewOnly
     class="md-editor-recover"
   ></MdEditor>
-  <span v-else-if="isAddress()" class="flex font-mono text-primary">
+  <span v-else-if="isAddress()" class="flex font-mono value-link">
     <RouterLink :to="`/${chainStore.chainName}/account/${text}`">{{ text }}</RouterLink>
   </span>
   <span v-else class="flex"

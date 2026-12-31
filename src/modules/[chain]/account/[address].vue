@@ -313,7 +313,7 @@ function formatCoinString(value: string) {
           <div
             class="mt-4 text-lg font-semibold mr-5 pl-5 border-t border-line pt-4 text-right"
           >
-            {{ $t('account.total_value') }}: ${{ totalValue }}
+            {{ $t('account.total_value') }}: <span class="key-number">${{ totalValue }}</span>
           </div>
         </div>
       </div>
@@ -354,7 +354,7 @@ function formatCoinString(value: string) {
               </td>
             </tr>
             <tr v-for="(v, index) in delegations" :key="index">
-              <td class="text-caption text-primary py-3">
+              <td class="text-caption value-link py-3">
                 <RouterLink :to="`/${chain}/staking/${v.delegation.validator_address}`">{{
                   format.validatorFromBech32(v.delegation.validator_address) || v.delegation.validator_address
                 }}</RouterLink>
@@ -442,7 +442,7 @@ function formatCoinString(value: string) {
           </thead>
           <tbody class="text-sm" v-for="(v, index) in unbonding" :key="index">
             <tr>
-              <td class="text-caption text-primary py-3 bg-raised" colspan="10">
+              <td class="text-caption value-link py-3 bg-raised" colspan="10">
                 <RouterLink :to="`/${chain}/staking/${v.validator_address}`">{{ v.validator_address }}</RouterLink>
               </td>
             </tr>
@@ -500,14 +500,14 @@ function formatCoinString(value: string) {
               <td class="font-mono text-sm py-3">
                 <RouterLink
                   :to="`/${chain}/block/${v.height}`"
-                  class="text-primary"
+                  class="value-link"
                   >{{ v.height }}</RouterLink
                 >
               </td>
               <td class="font-mono truncate py-3" style="max-width: 200px">
                 <RouterLink
                   :to="`/${chain}/tx/${v.txhash}`"
-                  class="text-primary"
+                  class="value-link"
                 >
                   {{ v.txhash }}
                 </RouterLink>
@@ -556,14 +556,14 @@ function formatCoinString(value: string) {
               <td class="font-mono text-sm py-3">
                 <RouterLink
                   :to="`/${chain}/block/${v.height}`"
-                  class="text-primary"
+                  class="value-link"
                   >{{ v.height }}</RouterLink
                 >
               </td>
               <td class="font-mono truncate py-3" style="max-width: 200px">
                 <RouterLink
                   :to="`/${chain}/tx/${v.txhash}`"
-                  class="text-primary"
+                  class="value-link"
                 >
                   {{ v.txhash }}
                 </RouterLink>

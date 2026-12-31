@@ -306,7 +306,7 @@ const tab = ref('detail');
           <tr v-for="resp in txs?.tx_responses">
             <td>{{ resp.height }}</td>
             <td>
-              <div class="font-mono text-xs truncate text-primary">
+              <div class="font-mono text-xs truncate value-link">
                 <RouterLink :to="`/${chainStore.chainName}/tx/${resp.txhash}`">{{ resp.txhash }} </RouterLink>
               </div>
             </td>

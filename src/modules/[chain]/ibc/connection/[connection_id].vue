@@ -308,9 +308,12 @@ function color(v: string) {
                 </div>
               </td>
               <td>
-                <a href="#" @click="loadChannel(v.channel_id, v.port_id)">{{
-                  v.channel_id
-                }}</a>
+                <a
+                  href="#"
+                  class="value-link"
+                  @click="loadChannel(v.channel_id, v.port_id)"
+                  >{{ v.channel_id }}</a
+                >
               </td>
               <td>{{ v.port_id }}</td>
               <td>
@@ -348,7 +351,7 @@ function color(v: string) {
           <tr v-for="resp in txs?.tx_responses">
             <td>{{ resp.height }}</td>
             <td>
-              <div class="font-mono text-xs truncate text-primary">
+              <div class="font-mono text-xs truncate value-link">
                 <RouterLink
                   :to="`/${chainStore.chainName}/tx/${resp.txhash}`"
                   >{{ resp.txhash }}</RouterLink

@@ -41,7 +41,7 @@ export const getMarketPriceChartConfig = (categories: string[]) => {
       },
     },
 
-    colors: [tokens['series-1']],
+    colors: [tokens.accent],
     fill: {
       opacity: 0.5,
       type: 'gradient',

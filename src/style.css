@@ -49,12 +49,32 @@ html[data-theme] :focus-visible:focus-visible {
   .panel {
     @apply rounded-2xl border border-line bg-card;
   }
+  /* A panel that is a link. */
+  .panel-link {
+    @apply transition-colors duration-300 ease-fluid hover:border-line-accent hover:bg-hover;
+  }
   /* A small box inside a panel. */
   .panel-inset {
     @apply rounded-lg bg-raised;
   }
   .chip {
     @apply inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-muted;
+  }
+  /*
+   * Amber marks what can be clicked and the key numbers of a page. Body text,
+   * labels and statuses don't use it.
+   */
+  /* A clickable value: height, hash, address, name. Goes on the link or around it. */
+  .value-link {
+    @apply text-primary;
+  }
+  .value-link:is(a, label, button),
+  .value-link a {
+    @apply underline decoration-transparent underline-offset-4 transition-colors duration-300 ease-fluid hover:text-main hover:decoration-primary;
+  }
+  /* A key number. */
+  .key-number {
+    @apply font-mono text-primary;
   }
   /* Used by src/components/Skeleton.vue. */
   .skeleton-block {
@@ -109,16 +129,18 @@ html[data-theme] .tab {
   color: var(--color-muted);
   transition: color 300ms cubic-bezier(0.32, 0.72, 0, 1), background-color 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-html[data-theme] .tab:hover,
-html[data-theme] .tab.tab-active {
+html[data-theme] .tab:hover {
   color: var(--color-main);
+}
+html[data-theme] .tab.tab-active,
+html[data-theme] .tabs-boxed .tab.tab-active {
+  color: var(--color-accent);
 }
 html[data-theme] .tabs-boxed .tab.tab-active {
-  color: var(--color-main);
   background-color: var(--color-hover);
-  box-shadow: inset 0 0 0 1px var(--color-line);
+  box-shadow: inset 0 0 0 1px var(--color-line-accent);
 }
-html[data-theme] .tab-bordered.tab-active {
+html[data-theme] .tab.tab-bordered.tab-active:not(.tab-disabled):not([disabled]) {
   border-color: var(--color-accent);
 }
 
@@ -137,6 +159,25 @@ html[data-theme] .table :where(thead) :where(tr) {
 .table th:first-child {
   position: relative;
   z-index: 2;
+}
+
+/* Chart menu: ApexCharts only has light colors for it. */
+html[data-theme] .apexcharts-menu-icon svg {
+  fill: var(--color-muted);
+  transition: fill 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+html[data-theme] .apexcharts-menu-icon:hover svg {
+  fill: var(--color-accent);
+}
+html[data-theme] .apexcharts-menu {
+  border-color: var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-raised);
+  color: var(--color-main);
+}
+html[data-theme] .apexcharts-menu .apexcharts-menu-item:hover {
+  background: var(--color-hover);
+  color: var(--color-accent);
 }
 
 /* Floating surfaces */

@@ -537,7 +537,7 @@ function mapDelegators(messages: any[]) {
               {{ $t('staking.account_addr') }}
               <CopyButton v-show="addresses.account" class="ml-1" @click="copyWebsite(addresses.account || '')" />
             </div>
-            <RouterLink class="font-mono break-all text-xs text-primary" :to="`/${chain}/account/${addresses.account}`">
+            <RouterLink class="font-mono break-all text-xs value-link" :to="`/${chain}/account/${addresses.account}`">
               {{ addresses.account }}
             </RouterLink>
           </div>
@@ -627,10 +627,10 @@ function mapDelegators(messages: any[]) {
               <td colspan="4"><DataState :status="txsStatus" empty :retry="txsLoad.retry" /></td>
             </tr>
             <tr v-for="(item, i) in txs.tx_responses">
-              <td class="font-mono text-sm text-primary">
+              <td class="font-mono text-sm value-link">
                 <RouterLink :to="`/${props.chain}/block/${item.height}`">{{ item.height }}</RouterLink>
               </td>
-              <td class="font-mono truncate text-primary" style="max-width: 200px">
+              <td class="font-mono truncate value-link" style="max-width: 200px">
                 <RouterLink :to="`/${props.chain}/tx/${item.txhash}`">
                   {{ item.txhash }}
                 </RouterLink>
@@ -686,7 +686,7 @@ function mapDelegators(messages: any[]) {
               <td colspan="3"><DataState :status="eventsStatus" empty :retry="eventsLoad.retry" /></td>
             </tr>
             <tr v-for="(item, i) in events.tx_responses">
-              <td class="font-mono pr-2 truncate text-primary" style="max-width: 250px">
+              <td class="font-mono pr-2 truncate value-link" style="max-width: 250px">
                 <RouterLink
                   v-for="d in mapDelegators(item.tx?.body?.messages)"
                   :to="`/${props.chain}/account/${d}`"
@@ -712,7 +712,7 @@ function mapDelegators(messages: any[]) {
                 </div>
               </td>
               <td width="150">
-                <RouterLink class="font-mono text-primary mb-0" :to="`/${props.chain}/block/${item.height}`">{{
+                <RouterLink class="font-mono value-link mb-0" :to="`/${props.chain}/block/${item.height}`">{{
                   item.height
                 }}</RouterLink
                 ><br />

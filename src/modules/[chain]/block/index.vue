@@ -47,11 +47,11 @@ const status = computed<LoadStatus>(() =>
         <DataState v-else-if="status === 'error'" class="col-span-full" :status="status" :retry="() => base.fetchLatest()" />
         <RouterLink
           v-for="item in list"
-          class="panel hover:bg-hover transition-colors flex flex-col justify-between p-4"
+          class="panel panel-link flex flex-col justify-between p-4"
           :to="`/${chain}/block/${item.block.header.height}`"
         >
           <div class="flex justify-between">
-            <h3 class="font-mono text-md font-bold sm:!text-lg">
+            <h3 class="font-mono value-link text-md font-bold sm:!text-lg">
               {{ item.block.header.height }}
             </h3>
             <span class="rounded text-xs whitespace-nowrap font-medium text-muted">

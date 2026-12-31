@@ -262,7 +262,7 @@ const currencySign = computed(() => {
       </div>
       <div class="text-right">
         <div>Total Value</div>
-        <div class="text-success font-bold">
+        <div class="key-number font-bold">
           {{ currencySign }} {{ format.formatNumber(totalValue, '0,0.[00]') }}
         </div>
         <div

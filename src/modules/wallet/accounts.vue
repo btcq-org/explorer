@@ -194,7 +194,7 @@ async function loadBalances(chainName: string, endpoint: string, address: string
         </div>
         <div class="flex flex-col text-right">
           <span>Total Value</span>
-          <span class="text-xl text-success font-bold">${{ format.formatNumber(totalValue, '0,0.[00]') }}</span>
+          <span class="text-xl key-number font-bold">${{ format.formatNumber(totalValue, '0,0.[00]') }}</span>
           <span class="text-sm" :class="format.color(totalChange)">{{
             format.formatNumber(totalChange, '+0,0.[00]')
           }}</span>
@@ -248,7 +248,7 @@ async function loadBalances(chainName: string, endpoint: string, address: string
                   :to="`/${x.account.chainName}/account/${x.account.address}`"
                 >
                   <img :src="x.account.logo" class="w-6 h-6 mr-2" />
-                  <span class="font-bold"
+                  <span class="font-bold value-link"
                     >{{ format.formatToken(x.delegation, true, '0,0.[00]', 'all') }} <br /><span
                       class="text-xs"
                       :class="format.color(x.delegation.change24h)"
@@ -281,7 +281,7 @@ async function loadBalances(chainName: string, endpoint: string, address: string
                   :to="`/${s.account.chainName}/account/${s.account.address}`"
                 >
                   <img :src="s.account.logo" class="w-6 h-6 mr-2" />
-                  <span class="font-bold"
+                  <span class="font-bold value-link"
                     >{{ format.formatToken(x, true, '0,0.[00]', 'all') }} <br /><span
                       class="text-xs"
                       :class="format.color(x.change24h)"

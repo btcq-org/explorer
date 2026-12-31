@@ -29,7 +29,7 @@ const format = useFormatter();
 const chartConfig = computed(() => {
   const secondaryText = tokens.muted;
   const primaryText = tokens.main;
-  const changeColor = `${tokens['series-1']}66`; // 40%
+  const changeColor = tokens['line-accent']; // 40%
 
   return {
     chart: {
@@ -40,7 +40,7 @@ const chartConfig = computed(() => {
     colors: [
       tokens.active,
       changeColor,
-      tokens['series-1'],
+      tokens.accent,
       changeColor,
       tokens.active,
     ],
@@ -117,11 +117,11 @@ const chartConfig = computed(() => {
     <div>
       <div class="flex items-center justify-center flex-wrap gap-x-3">
         <div class="flex items-center gap-x-2">
-          <div class="bg-[var(--color-series-1)] w-[6px] h-[6px] rounded-full"></div>
+          <div class="bg-primary w-[6px] h-[6px] rounded-full"></div>
           <span class="text-caption">Rate:{{ rate.toFixed(0) }}%</span>
         </div>
         <div class="flex items-center gap-x-2">
-          <div class="bg-[var(--color-series-1)] w-[6px] h-[6px] rounded-full opacity-60"></div>
+          <div class="bg-line-accent w-[6px] h-[6px] rounded-full"></div>
           <span class="text-caption">24h: ±{{ change }}%</span>
         </div>
         <div class="flex items-center gap-x-2">

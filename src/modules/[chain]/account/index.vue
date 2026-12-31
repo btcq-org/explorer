@@ -78,7 +78,7 @@ function showPubkey(v: any) {
       <tr v-for="acc in accounts">
         <td>{{ showType(acc['@type']) }}</td>
         <td>
-          <RouterLink class="font-mono text-primary" :to="`/${chain}/account/${showAddress(acc)}`">{{ showAddress(acc) }}</RouterLink>
+          <RouterLink class="font-mono value-link" :to="`/${chain}/account/${showAddress(acc)}`">{{ showAddress(acc) }}</RouterLink>
         </td>
         <td class="font-mono">{{ showAccountNumber(acc) }}</td>
         <td class="font-mono">{{ showSequence(acc) }}</td>

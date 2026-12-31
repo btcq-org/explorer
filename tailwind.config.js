@@ -56,6 +56,7 @@ module.exports = {
         secondary: tokens.muted,
         disabled: tokens.disabled,
         line: tokens.line,
+        'line-accent': tokens['line-accent'],
         control: tokens.control,
         veto: tokens.veto,
         yes: tokens.success,

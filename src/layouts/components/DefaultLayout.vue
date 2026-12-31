@@ -174,7 +174,7 @@ const show_ad = computed(() => {
                 <div
                   class="text-base capitalize text-muted"
                   :class="{
-                    '!text-main': selected($route, el),
+                    '!text-primary': selected($route, el),
                   }"
                 >
                   {{ item?.title === 'Favorite' ? el?.title : $t(el?.title) }}
