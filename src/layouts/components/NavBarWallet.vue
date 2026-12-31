@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
 import { useBaseStore, useBlockchain, useWalletStore } from '@/stores';
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { suggestKeplrChain } from '@/libs/keplr';
 import {
@@ -131,7 +131,7 @@ function showQbtcModalError(message: string) {
   const parent = buttonRow?.parentElement;
   if (!buttonRow || !parent) return;
   const el = document.createElement('div');
-  el.className = `${QBTC_MODAL_ERROR_CLASS} text-red-500`;
+  el.className = `${QBTC_MODAL_ERROR_CLASS} text-error`;
   el.textContent = message;
   parent.insertBefore(el, buttonRow);
 }
@@ -240,11 +240,12 @@ onUnmounted(() => {
   <div class="dropdown dropdown-hover dropdown-end">
     <label
       tabindex="0"
+      role="button"
       class="btn btn-sm btn-primary m-1 lowercase truncate !inline-flex text-xs md:!text-sm relative"
       :title="walletStatusLabel"
       :aria-label="walletStatusLabel"
     >
-      <Icon :icon="walletStore.currentAddress ? 'mdi:wallet' : 'mdi:wallet-outline'" />
+      <Icon :icon="walletStore.currentAddress ? 'wallet-fill' : 'wallet'" class="text-lg" />
       <span
         v-if="walletStore.currentAddress"
         class="wallet-connected-dot absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-success ring-2 ring-primary"
@@ -253,7 +254,7 @@ onUnmounted(() => {
     </label>
     <div
       tabindex="0"
-      class="dropdown-content menu shadow p-2 bg-base-100 rounded w-52 md:!w-64 overflow-auto"
+      class="dropdown-content menu p-2 bg-raised rounded-2xl w-52 md:!w-64 overflow-auto"
     >
       <label
         v-if="!walletStore?.currentAddress"
@@ -264,41 +265,43 @@ onUnmounted(() => {
         @keydown.enter.prevent="activateWithKeyboard"
         @keydown.space.prevent="activateWithKeyboard"
       >
-        <Icon icon="mdi:wallet" /><span class="ml-1 block">Connect Wallet</span>
+        <Icon icon="wallet" class="text-lg" /><span class="ml-1 block">Connect Wallet</span>
       </label>
-      <div class="px-2 mb-1 text-gray-500 dark:text-gray-400 font-semibold">
+      <div class="px-2 mb-1 text-muted font-semibold">
         {{ walletStore.connectedWallet?.wallet ? 'Vultisig' : '' }}
       </div>
       <div>
-        <a
+        <button
+          type="button"
           v-if="walletStore.currentAddress"
-          class="block py-2 px-2 hover:bg-gray-100 dark:hover:bg-[#353f5a] rounded cursor-pointer"
+          class="block w-full text-left font-mono text-xs py-2 px-2 hover:bg-hover rounded-lg cursor-pointer"
           style="overflow-wrap: anywhere"
           @click="copyAdress(walletStore.currentAddress)"
         >
           {{ walletStore.currentAddress }}
-        </a>
+        </button>
         <div class="divider mt-1 mb-1"></div>
         <RouterLink to="/wallet/accounts">
           <div
-            class="block py-2 px-2 hover:!bg-gray-100 rounded cursor-pointer"
+            class="block py-2 px-2 hover:bg-hover rounded cursor-pointer"
           >
             Accounts
           </div>
         </RouterLink>
         <RouterLink to="/wallet/portfolio">
           <div
-            class="block py-2 px-2 hover:!bg-gray-100 rounded cursor-pointer"
+            class="block py-2 px-2 hover:bg-hover rounded cursor-pointer"
           >
             Portfolio
           </div>
         </RouterLink>
         <div v-if="walletStore.currentAddress" class="divider mt-1 mb-1"></div>
-        <a
+        <button
+          type="button"
           v-if="walletStore.currentAddress"
-          class="block py-2 px-2 hover:bg-gray-100 dark:hover:bg-[#353f5a] rounded cursor-pointer"
+          class="block w-full text-left py-2 px-2 hover:bg-hover rounded-lg cursor-pointer"
           @click="disconnectWallet()"
-          >Disconnect</a
+          >Disconnect</button
         >
       </div>
     </div>

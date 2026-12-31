@@ -63,7 +63,8 @@ export const useBlockchain = defineStore('blockchain', {
           document.body.style.setProperty('--p', `${themeColor}`);
           // document.body.style.setProperty('--p', `${this.current?.themeColor}`);
         } else {
-          document.body.style.setProperty('--p', '237.65 100% 70%');
+          // Fall back to the app's accent color (src/theme/tokens.json).
+          document.body.style.removeProperty('--p');
         }
         currNavItem = [
           {
@@ -78,7 +79,7 @@ export const useBlockchain = defineStore('blockchain', {
               .map((x) => ({
                 title: `module.${x.meta.i18n}`,
                 to: { path: x.path.replace(':chain', this.chainName) },
-                icon: { icon: 'mdi-chevron-right', size: '22' },
+                icon: { icon: 'caret-right', size: '22' },
                 i18n: true,
                 order: Number(x.meta.order || 100),
               }))
@@ -109,7 +110,7 @@ export const useBlockchain = defineStore('blockchain', {
           badgeContent: favNavItems.length,
           badgeClass: 'bg-primary',
           i18n: true,
-          icon: { icon: 'mdi-star', size: '22' },
+          icon: { icon: 'star', size: '22' },
         } as NavGroup,
         {
           title: 'All Blockchains',
@@ -117,7 +118,7 @@ export const useBlockchain = defineStore('blockchain', {
           badgeContent: this.dashboard.length,
           badgeClass: 'bg-primary',
           i18n: true,
-          icon: { icon: 'mdi-grid', size: '22' },
+          icon: { icon: 'squares-four', size: '22' },
         } as NavLink,
       ];
     },
