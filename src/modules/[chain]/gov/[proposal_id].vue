@@ -1,4 +1,8 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
+import { useLoadState } from '@/libs/load-state';
 import { computed } from '@vue/reactivity';
 import MdEditor from 'md-editor-v3';
 import { sanitizeHtml } from '@/libs/sanitize';
@@ -18,51 +22,58 @@ const dialog = useTxDialog();
 const stakingStore = useStakingStore();
 const chainStore = useBlockchain();
 
-store.fetchProposal(props.proposal_id).then((res) => {
-  let proposalDetail = reactive(res.proposal);
-  // when status under the voting, final_tally_result are no data, should request fetchTally
-  if (res.proposal?.status === 'PROPOSAL_STATUS_VOTING_PERIOD') {
-    store.fetchTally(props.proposal_id).then((tallRes) => {
-      proposalDetail.final_tally_result = tallRes?.tally;
-    });
-  }
-  proposal.value = proposalDetail;
-  // load origin params if the proposal is param change
-  if (proposalDetail.content?.changes) {
-    proposalDetail.content?.changes.forEach((item) => {
-      chainStore.rpc.getParams(item.subspace, item.key).then((res) => {
-        if (proposal.value.content && res.param) {
-          if (proposal.value.content.current) {
-            proposal.value.content.current.push(res.param);
-          } else {
-            proposal.value.content.current = [res.param];
-          }
-        }
-      });
-    });
-  }
+const proposalLoad = useLoadState();
+const votesLoad = useLoadState();
+const proposalStatus = proposalLoad.status;
+const votesStatus = votesLoad.status;
 
-  const msgType = proposalDetail.content?.['@type'] || '';
-  if (msgType.endsWith('MsgUpdateParams')) {
-    if (msgType.indexOf('staking') > -1) {
-      chainStore.rpc.getStakingParams().then((res) => {
-        addCurrentParams(res);
-      });
-    } else if (msgType.indexOf('gov') > -1) {
-      chainStore.rpc.getGovParamsVoting().then((res) => {
-        addCurrentParams(res);
-      });
-    } else if (msgType.indexOf('distribution') > -1) {
-      chainStore.rpc.getDistributionParams().then((res) => {
-        addCurrentParams(res);
-      });
-    } else if (msgType.indexOf('slashing') > -1) {
-      chainStore.rpc.getSlashingParams().then((res) => {
-        addCurrentParams(res);
+proposalLoad.track(() =>
+  store.fetchProposal(props.proposal_id).then((res) => {
+    let proposalDetail = reactive(res.proposal);
+    // when status under the voting, final_tally_result are no data, should request fetchTally
+    if (res.proposal?.status === 'PROPOSAL_STATUS_VOTING_PERIOD') {
+      store.fetchTally(props.proposal_id).then((tallRes) => {
+        proposalDetail.final_tally_result = tallRes?.tally;
       });
     }
-  }
-});
+    proposal.value = proposalDetail;
+    // load origin params if the proposal is param change
+    if (proposalDetail.content?.changes) {
+      proposalDetail.content?.changes.forEach((item) => {
+        chainStore.rpc.getParams(item.subspace, item.key).then((res) => {
+          if (proposal.value.content && res.param) {
+            if (proposal.value.content.current) {
+              proposal.value.content.current.push(res.param);
+            } else {
+              proposal.value.content.current = [res.param];
+            }
+          }
+        });
+      });
+    }
+
+    const msgType = proposalDetail.content?.['@type'] || '';
+    if (msgType.endsWith('MsgUpdateParams')) {
+      if (msgType.indexOf('staking') > -1) {
+        chainStore.rpc.getStakingParams().then((res) => {
+          addCurrentParams(res);
+        });
+      } else if (msgType.indexOf('gov') > -1) {
+        chainStore.rpc.getGovParamsVoting().then((res) => {
+          addCurrentParams(res);
+        });
+      } else if (msgType.indexOf('distribution') > -1) {
+        chainStore.rpc.getDistributionParams().then((res) => {
+          addCurrentParams(res);
+        });
+      } else if (msgType.indexOf('slashing') > -1) {
+        chainStore.rpc.getSlashingParams().then((res) => {
+          addCurrentParams(res);
+        });
+      }
+    }
+  })
+);
 
 function addCurrentParams(res: any) {
   if (proposal.value.content && res.params) {
@@ -92,10 +103,12 @@ const votes = ref({} as GovVote[]);
 const pageRequest = ref(new PageRequest());
 const pageResponse = ref({} as Pagination);
 
-store.fetchProposalVotes(props.proposal_id).then((x) => {
-  votes.value = x.votes;
-  pageResponse.value = x.pagination;
-});
+votesLoad.track(() =>
+  store.fetchProposalVotes(props.proposal_id).then((x) => {
+    votes.value = x.votes;
+    pageResponse.value = x.pagination;
+  })
+);
 
 function shortTime(v: string) {
   if (v) {
@@ -180,7 +193,7 @@ const processList = computed(() => {
     { name: 'Turnout', value: turnout.value, class: 'bg-info' },
     { name: 'Yes', value: yes.value, class: 'bg-success' },
     { name: 'No', value: no.value, class: 'bg-error' },
-    { name: 'No With Veto', value: veto.value, class: 'bg-red-800' },
+    { name: 'No With Veto', value: veto.value, class: 'bg-veto' },
     { name: 'Abstain', value: abstain.value, class: 'bg-warning' },
   ];
 });
@@ -216,21 +229,24 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
 
 <template>
   <div>
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+    <div class="panel px-4 pt-3 pb-4 mb-4">
       <h2
         class="card-title flex flex-col md:!justify-between md:!flex-row mb-2"
       >
         <p class="truncate w-full">
           {{ proposal_id }}. {{ proposal.title }}
         </p>
-        <div
-          class="badge badge-ghost"
-          :class="color === 'success' ? 'text-yes' : color === 'error' ? 'text-no' : 'text-info'"
+        <StatusBadge
+          v-if="status"
+          :kind="color === 'success' ? 'success' : color === 'error' ? 'error' : status === 'VOTING_PERIOD' ? 'pending' : 'info'"
         >
           {{ status }}
-        </div>
+        </StatusBadge>
       </h2>
-      <div class="">
+      <DataState v-if="proposalStatus !== 'ready'" :status="proposalStatus" :retry="proposalLoad.retry">
+        <template #loading><Skeleton class="h-60 w-full" /></template>
+      </DataState>
+      <div v-else class="">
         <ObjectElement :value="proposal.content" />
       </div>
       <div v-if="proposal.summary">
@@ -248,9 +264,13 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
     </div>
     <!-- grid lg:!!grid-cols-3 auto-rows-max-->
     <!-- flex-col lg:!!flex-row flex -->
-    <div class="gap-4 mb-4 grid lg:!!grid-cols-3 auto-rows-max">
+    <div v-if="proposalStatus === 'loading'" class="gap-4 mb-4 grid lg:!!grid-cols-3 auto-rows-max">
+      <Skeleton class="h-[340px] !rounded-2xl" />
+      <Skeleton class="h-[340px] !rounded-2xl lg:!!col-span-2" />
+    </div>
+    <div v-else-if="proposalStatus === 'ready'" class="gap-4 mb-4 grid lg:!!grid-cols-3 auto-rows-max">
       <!-- flex-1 -->
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded shadow">
+      <div class="panel px-4 pt-3 pb-4">
         <h2 class="card-title mb-1">{{ $t('gov.tally') }}</h2>
         <div class="mb-1" v-for="(item, index) of processList" :key="index">
           <label class="block text-sm mb-1">{{ item.name }}</label>
@@ -262,34 +282,38 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
               :style="`width: ${item.value === '-' || item.value === 'NaN%' ? '0%' : item.value}`"
             ></div>
             <p
-              class="absolute inset-x-0 inset-y-0 text-center text-sm text-[#666] dark:text-[#eee] flex items-center justify-center"
+              class="absolute inset-x-0 inset-y-0 flex items-center justify-center text-xs"
             >
-              {{ item.value }}
+              <span class="rounded bg-page/75 px-1.5 font-mono text-main">{{ item.value }}</span>
             </p>
           </div>
         </div>
         <div class="mt-6 grid grid-cols-2">
           <label
+            role="button"
+            tabindex="0"
             for="vote"
             class="btn btn-primary float-right btn-sm mx-1"
             @click="dialog.open('vote', { proposal_id })"
             >{{ $t('gov.btn_vote') }}</label
           >
           <label
+            role="button"
+            tabindex="0"
             for="deposit"
-            class="btn btn-primary float-right btn-sm mx-1"
+            class="btn btn-line float-right btn-sm mx-1"
             @click="dialog.open('deposit', { proposal_id })"
             >{{ $t('gov.btn_deposit') }}</label
           >
         </div>
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-5 rounded shadow lg:!!col-span-2">
+      <div class="panel px-4 pt-3 pb-5 lg:!!col-span-2">
         <h2 class="card-title">{{ $t('gov.timeline') }}</h2>
 
         <div class="px-1">
           <div class="flex items-center mb-4 mt-2">
-            <div class="w-2 h-2 rounded-full bg-error mr-3"></div>
+            <div class="w-2 h-2 rounded-full bg-muted mr-3"></div>
             <div class="text-base flex-1 text-main">
               {{ $t('gov.submit_at') }}:
               {{ format.toDay(proposal.submit_time) }}
@@ -320,7 +344,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
           </div>
           <div class="mb-4">
             <div class="flex items-center">
-              <div class="w-2 h-2 rounded-full bg-yes mr-3"></div>
+              <div class="w-2 h-2 rounded-full bg-warning mr-3"></div>
               <div class="text-base flex-1 text-main">
                 {{ $t('gov.vote_start_from') }}
                 {{ format.toDay(proposal.voting_start_time) }}
@@ -370,11 +394,15 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
       </div>
     </div>
 
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+    <div class="panel px-4 pt-3 pb-4 mb-4">
       <h2 class="card-title">{{ $t('gov.votes') }}</h2>
       <div class="overflow-x-auto">
-        <table class="table w-full table-zebra">
+        <table class="table w-full">
           <tbody>
+            <Skeleton v-if="votesStatus === 'loading'" :rows="5" :cols="2" />
+            <tr v-else-if="votesStatus !== 'ready' || !votes?.length">
+              <td colspan="3"><DataState :status="votesStatus" empty :retry="votesLoad.retry" /></td>
+            </tr>
             <tr v-for="(item, index) of votes" :key="index">
               <td class="py-2 text-sm">{{ showValidatorName(item.voter) }}</td>
               <td
@@ -382,7 +410,8 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
                 class="py-2 text-sm"
                 :class="{
                   'text-yes': item.option === 'VOTE_OPTION_YES',
-                  'text-gray-400': item.option === 'VOTE_OPTION_ABSTAIN',
+                  'text-no': item.option === 'VOTE_OPTION_NO' || item.option === 'VOTE_OPTION_NO_WITH_VETO',
+                  'text-muted': item.option === 'VOTE_OPTION_ABSTAIN',
                 }"
               >
                 {{ String(item.option).replace('VOTE_OPTION_', '') }}

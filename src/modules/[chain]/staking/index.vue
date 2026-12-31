@@ -2,7 +2,11 @@
 import { useBaseStore, useBlockchain, useFormatter, useMintStore, useStakingStore, useTxDialog } from '@/stores';
 import { computed } from '@vue/reactivity';
 import { onMounted, ref } from 'vue';
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
+import { actionStatus, useLoadState, type LoadStatus } from '@/libs/load-state';
 import type { Key, SlashingParam, Validator } from '@/types';
 import { formatSeconds } from '@/libs/utils';
 import { diff } from 'semver';
@@ -22,16 +26,40 @@ const tab = ref('active');
 const unbondList = ref([] as Validator[]);
 const slashing = ref({} as SlashingParam);
 
+const slashingLoad = useLoadState();
+const slashingStatus = slashingLoad.status;
+const paramsStatus = computed(() => actionStatus('stakingStore/fetchParams'));
+const inflationStatus = computed(() => actionStatus('mintStore/fetchInflation'));
+const inactive = useLoadState();
+function loadInactive() {
+  const lists = [
+    staking.fetchUnbondingValdiators().then((res) => {
+      unbondList.value = res.concat(unbondList.value);
+    }),
+    staking.fetchInacitveValdiators().then((res) => {
+      unbondList.value = unbondList.value.concat(res);
+    }),
+  ];
+  inactive.track(() => Promise.all(lists));
+}
+const listStatus = computed<LoadStatus>(() => {
+  if (tab.value === 'inactive') return unbondList.value.length > 0 ? 'ready' : inactive.status.value;
+  return staking.validators.length > 0 ? 'ready' : actionStatus('stakingStore/fetchAcitveValdiators');
+});
+function retryList() {
+  if (tab.value === 'inactive') {
+    unbondList.value = [];
+    loadInactive();
+  } else staking.fetchAcitveValdiators();
+}
+
 onMounted(() => {
-  staking.fetchUnbondingValdiators().then((res) => {
-    unbondList.value = res.concat(unbondList.value);
-  });
-  staking.fetchInacitveValdiators().then((res) => {
-    unbondList.value = unbondList.value.concat(res);
-  });
-  chainStore.rpc.getSlashingParams().then((res) => {
-    slashing.value = res.params;
-  });
+  loadInactive();
+  slashingLoad.track(() =>
+    chainStore.rpc.getSlashingParams().then((res) => {
+      slashing.value = res.params;
+    })
+  );
 });
 
 async function fetchChange(blockWindow: number = 14400) {
@@ -219,53 +247,61 @@ loadAvatars();
 </script>
 <template>
   <div>
-    <div class="bg-base-100 rounded-lg grid sm:grid-cols-1 md:grid-cols-4 p-4">
+    <div class="panel grid gap-y-3 sm:grid-cols-1 md:grid-cols-4 p-4">
       <div class="flex">
         <span>
-          <div class="relative w-9 h-9 rounded overflow-hidden flex items-center justify-center mr-2">
-            <Icon class="text-success" icon="mdi:trending-up" size="32" />
-            <div class="absolute top-0 left-0 bottom-0 right-0 opacity-20 bg-success"></div>
+          <div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center mr-2">
+            <Icon class="text-lg text-primary" icon="trend-up" />
           </div>
         </span>
         <span>
-          <div class="font-bold">{{ format.percent(mintStore.inflation) }}</div>
-          <div class="text-xs">{{ $t('staking.inflation') }}</div>
+          <div class="font-mono font-bold">
+            <Skeleton v-if="inflationStatus === 'loading'" class="h-6 w-16" />
+            <template v-else>{{ inflationStatus === 'ready' ? format.percent(mintStore.inflation) : '-' }}</template>
+          </div>
+          <div class="text-xs text-muted">{{ $t('staking.inflation') }}</div>
         </span>
       </div>
       <div class="flex">
         <span>
-          <div class="relative w-9 h-9 rounded overflow-hidden flex items-center justify-center mr-2">
-            <Icon class="text-primary" icon="mdi:lock-open-outline" size="32" />
-            <div class="absolute top-0 left-0 bottom-0 right-0 opacity-20 bg-primary"></div>
+          <div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center mr-2">
+            <Icon class="text-lg text-primary" icon="lock-simple-open" />
           </div>
         </span>
         <span>
-          <div class="font-bold">{{ formatSeconds(staking.params?.unbonding_time) }}</div>
-          <div class="text-xs">{{ $t('staking.unbonding_time') }}</div>
+          <div class="font-mono font-bold">
+            <Skeleton v-if="paramsStatus === 'loading'" class="h-6 w-16" />
+            <template v-else>{{ paramsStatus === 'ready' ? formatSeconds(staking.params?.unbonding_time) : '-' }}</template>
+          </div>
+          <div class="text-xs text-muted">{{ $t('staking.unbonding_time') }}</div>
         </span>
       </div>
       <div class="flex">
         <span>
-          <div class="relative w-9 h-9 rounded overflow-hidden flex items-center justify-center mr-2">
-            <Icon class="text-error" icon="mdi:alert-octagon-outline" size="32" />
-            <div class="absolute top-0 left-0 bottom-0 right-0 opacity-20 bg-error"></div>
+          <div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center mr-2">
+            <Icon class="text-lg text-primary" icon="warning-octagon" />
           </div>
         </span>
         <span>
-          <div class="font-bold">{{ format.percent(slashing.slash_fraction_double_sign) }}</div>
-          <div class="text-xs">{{ $t('staking.double_sign_slashing') }}</div>
+          <div class="font-mono font-bold">
+            <Skeleton v-if="slashingStatus === 'loading'" class="h-6 w-16" />
+            <template v-else>{{ slashingStatus === 'ready' ? format.percent(slashing.slash_fraction_double_sign) : '-' }}</template>
+          </div>
+          <div class="text-xs text-muted">{{ $t('staking.double_sign_slashing') }}</div>
         </span>
       </div>
       <div class="flex">
         <span>
-          <div class="relative w-9 h-9 rounded overflow-hidden flex items-center justify-center mr-2">
-            <Icon class="text-error" icon="mdi:pause" size="32" />
-            <div class="absolute top-0 left-0 bottom-0 right-0 opacity-20 bg-error"></div>
+          <div class="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center mr-2">
+            <Icon class="text-lg text-primary" icon="pause" />
           </div>
         </span>
         <span>
-          <div class="font-bold">{{ format.percent(slashing.slash_fraction_downtime) }}</div>
-          <div class="text-xs">{{ $t('staking.downtime_slashing') }}</div>
+          <div class="font-mono font-bold">
+            <Skeleton v-if="slashingStatus === 'loading'" class="h-6 w-16" />
+            <template v-else>{{ slashingStatus === 'ready' ? format.percent(slashing.slash_fraction_downtime) : '-' }}</template>
+          </div>
+          <div class="text-xs text-muted">{{ $t('staking.downtime_slashing') }}</div>
         </span>
       </div>
     </div>
@@ -273,21 +309,21 @@ loadAvatars();
     <div>
       <div class="flex items-center justify-between py-1">
         <div class="tabs tabs-boxed bg-transparent">
-          <a class="tab text-gray-400" :class="{ 'tab-active': tab === 'featured' }" @click="tab = 'featured'">{{
+          <button type="button" class="tab" :class="{ 'tab-active': tab === 'featured' }" :aria-pressed="tab === 'featured'" @click="tab = 'featured'">{{
             $t('staking.popular')
-          }}</a>
-          <a class="tab text-gray-400" :class="{ 'tab-active': tab === 'active' }" @click="tab = 'active'">{{
+          }}</button>
+          <button type="button" class="tab" :class="{ 'tab-active': tab === 'active' }" :aria-pressed="tab === 'active'" @click="tab = 'active'">{{
             $t('staking.active')
-          }}</a>
-          <a class="tab text-gray-400" :class="{ 'tab-active': tab === 'inactive' }" @click="tab = 'inactive'">{{
+          }}</button>
+          <button type="button" class="tab" :class="{ 'tab-active': tab === 'inactive' }" :aria-pressed="tab === 'inactive'" @click="tab = 'inactive'">{{
             $t('staking.inactive')
-          }}</a>
+          }}</button>
         </div>
 
-        <div class="text-lg font-semibold">{{ list.length }}/{{ staking.params.max_validators }}</div>
+        <div class="font-mono text-lg font-semibold">{{ list.length }}/{{ staking.params.max_validators }}</div>
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded shadow">
+      <div class="panel px-4 pt-3 pb-4">
         <div class="overflow-x-auto">
           <table class="table staking-table w-full">
             <thead class="bg-base-200">
@@ -303,14 +339,18 @@ loadAvatars();
               </tr>
             </thead>
             <tbody>
+              <Skeleton v-if="listStatus === 'loading'" class="!h-8" :rows="10" :cols="6" />
+              <tr v-else-if="list.length === 0">
+                <td colspan="6"><DataState :status="listStatus" empty :retry="retryList" /></td>
+              </tr>
               <tr
                 v-for="({ v, rank, logo }, i) in list"
                 :key="v.operator_address"
-                class="hover:bg-gray-100 dark:hover:bg-[#384059]"
+                class="hover:bg-hover"
               >
                 <!-- 👉 rank -->
                 <td>
-                  <div class="text-xs truncate relative px-2 py-1 rounded-full w-fit" :class="`text-${rank}`">
+                  <div class="font-mono text-xs truncate relative px-2 py-1 rounded-full w-fit" :class="`text-${rank}`">
                     <span class="inset-x-0 inset-y-0 opacity-10 absolute" :class="`bg-${rank}`"></span>
                     {{ i + 1 }}
                   </div>
@@ -319,8 +359,8 @@ loadAvatars();
                 <td>
                   <div class="flex items-center overflow-hidden" style="max-width: 300px">
                     <div class="avatar mr-4 relative w-8 h-8 rounded-full">
-                      <div class="w-8 h-8 rounded-full bg-gray-400 absolute opacity-10"></div>
-                      <div class="w-8 h-8 rounded-full">
+                      <div class="w-8 h-8 rounded-full bg-active absolute"></div>
+                      <div class="relative w-8 h-8 rounded-full">
                         <img
                           v-if="logo"
                           :src="logo"
@@ -332,12 +372,12 @@ loadAvatars();
                             }
                           "
                         />
-                        <Icon v-else class="text-3xl" :icon="`mdi-help-circle-outline`" />
+                        <Icon v-else class="text-[32px] p-1 text-muted" :icon="`question`" />
                       </div>
                     </div>
 
                     <div class="flex flex-col">
-                      <span class="text-sm text-primary dark:invert whitespace-nowrap overflow-hidden">
+                      <span class="text-sm text-primary whitespace-nowrap overflow-hidden">
                         <RouterLink
                           :to="{
                             name: 'chain-staking-validator',
@@ -350,7 +390,7 @@ loadAvatars();
                           {{ v.description?.moniker }}
                         </RouterLink>
                       </span>
-                      <span class="text-xs">{{ v.description?.website || v.description?.identity || '-' }}</span>
+                      <span class="text-xs text-muted">{{ v.description?.website || v.description?.identity || '-' }}</span>
                     </div>
                   </div>
                 </td>
@@ -358,7 +398,7 @@ loadAvatars();
                 <!-- 👉 Voting Power -->
                 <td class="text-right">
                   <div class="flex flex-col">
-                    <h6 class="text-sm font-weight-medium whitespace-nowrap">
+                    <h6 class="font-mono text-sm font-weight-medium whitespace-nowrap">
                       {{
                         format.formatToken(
                           {
@@ -370,26 +410,28 @@ loadAvatars();
                         )
                       }}
                     </h6>
-                    <span class="text-xs">{{ format.calculatePercent(v.delegator_shares, staking.totalPower) }}</span>
+                    <span class="font-mono text-xs text-muted">{{ format.calculatePercent(v.delegator_shares, staking.totalPower) }}</span>
                   </div>
                 </td>
                 <!-- 👉 24h Changes -->
-                <td class="text-right text-xs" :class="change24Color(v)">
+                <td class="font-mono text-right text-xs" :class="change24Color(v)">
                   {{ change24Text(v) }}
                 </td>
                 <!-- 👉 commission -->
-                <td class="text-right text-xs">
+                <td class="font-mono text-right text-xs">
                   {{ format.formatCommissionRate(v.commission?.commission_rates?.rate) }}
                 </td>
                 <!-- 👉 Action -->
                 <td class="text-center">
-                  <div v-if="v.jailed" class="badge badge-error gap-2 text-white">
+                  <StatusBadge v-if="v.jailed" kind="error">
                     {{ $t('staking.jailed') }}
-                  </div>
+                  </StatusBadge>
                   <label
+                    role="button"
+                    tabindex="0"
                     v-else
                     for="delegate"
-                    class="btn btn-xs btn-primary rounded-sm capitalize"
+                    class="btn btn-xs btn-line capitalize"
                     @click="
                       dialog.open('delegate', {
                         validator_address: v.operator_address,

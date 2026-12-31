@@ -10,6 +10,7 @@ import {
   useStakingStore,
 } from '@/stores';
 import type { Coin, Tally } from '@/types';
+import { actionStatus, combineStatus, type LoadStatus } from '@/libs/load-state';
 import numeral from 'numeral';
 import { defineStore } from 'pinia';
 
@@ -155,51 +156,65 @@ export const useIndexModule = defineStore('module-index', {
       const staking = useStakingStore();
       const mintStore = useMintStore();
       const formatter = useFormatter();
+      // fetchLatest() handles its own failure: it then finishes without a block.
+      const latest: LoadStatus = base?.latest?.block
+        ? 'ready'
+        : actionStatus('baseStore/fetchLatest') === 'ready'
+        ? 'error'
+        : 'loading';
+      const denom = staking.params.bond_denom;
+      const supplyStatus = denom ? actionStatus(`bankstore/fetchSupply/${denom}`) : 'loading';
+      const params = actionStatus('stakingStore/fetchParams');
 
       return [
         {
           title: 'Height',
           color: 'primary',
-          icon: 'mdi-pound',
+          icon: 'hash',
           stats: String(base?.latest?.block?.header?.height || 0),
           change: 0,
+          status: latest,
         },
         {
           title: 'Validators',
-          color: 'error',
-          icon: 'mdi-human-queue',
+          color: 'primary',
+          icon: 'users-three',
           stats: String(base?.latest?.block?.last_commit?.signatures.length || 0),
           change: 0,
+          status: latest,
         },
         {
           title: 'Supply',
-          color: 'success',
-          icon: 'mdi-currency-usd',
+          color: 'primary',
+          icon: 'currency-dollar',
           stats: formatter.formatTokenAmount(bank.supply),
           change: 0,
+          status: combineStatus(params, bank.supply?.amount ? 'ready' : supplyStatus),
         },
         {
           title: 'Bonded Tokens',
-          color: 'warning',
-          icon: 'mdi-lock',
+          color: 'primary',
+          icon: 'lock-simple',
           stats: formatter.formatTokenAmount({
             // @ts-ignore
             amount: this.pool.bonded_tokens,
             denom: staking.params.bond_denom,
           }),
           change: 0,
+          status: combineStatus(params, actionStatus('stakingStore/fetchPool')),
         },
         {
           title: 'Inflation',
-          color: 'success',
-          icon: 'mdi-chart-multiple',
+          color: 'primary',
+          icon: 'chart-bar',
           stats: formatter.formatDecimalToPercent(mintStore.inflation),
           change: 0,
+          status: actionStatus('mintStore/fetchInflation'),
         },
         {
           title: 'Community Pool',
           color: 'primary',
-          icon: 'mdi-bank',
+          icon: 'bank',
           // @ts-ignore -- `this` in this getter isn't typed with the state (see communityPool below)
           stats: this.communityPoolError
             ? 'Unavailable'
@@ -208,6 +223,10 @@ export const useIndexModule = defineStore('module-index', {
                 this.communityPool?.filter((x: Coin) => x.denom === staking.params.bond_denom)
               ),
           change: 0,
+          // @ts-ignore
+          status: this.communityPoolError
+            ? 'ready' // the card says "Unavailable"
+            : combineStatus(params, actionStatus('distributionStore/fetchCommunityPool')),
         },
       ];
     },
