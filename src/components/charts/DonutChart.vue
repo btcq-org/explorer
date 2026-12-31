@@ -1,16 +1,12 @@
 <script lang="ts" setup>
 import ApexCharts from 'vue3-apexcharts';
 import { computed } from 'vue';
-import { useBaseStore } from '@/stores';
 import { getDonutChartConfig } from './apexChartConfig';
 
 const props = defineProps(['series', 'labels']);
 
-const baseStore = useBaseStore();
-
 const expenseRationChartConfig = computed(() => {
-  const theme = baseStore.theme;
-  return getDonutChartConfig(theme, props?.labels);
+  return getDonutChartConfig(props?.labels);
 });
 </script>
 

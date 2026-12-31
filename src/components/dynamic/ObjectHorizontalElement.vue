@@ -11,14 +11,17 @@ const changeTab = (val: string) => {
 <template>
   <div>
     <div class="tabs">
-      <a
-        class="tab tab-bordered text-gray-400 capitalize"
+      <button
+        type="button"
+        class="tab tab-bordered capitalize"
         v-for="(item, index) of value"
         :value="index"
         :class="{ 'tab-active': tab === String(index) }"
+        :aria-pressed="tab === String(index)"
         @click="changeTab(String(index))"
-        >{{ index }}</a
       >
+        {{ index }}
+      </button>
     </div>
     <div class="min-h-[25px] mt-4">
       <div v-for="(v, k) of value" :value="k">

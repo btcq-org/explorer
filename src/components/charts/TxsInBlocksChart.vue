@@ -2,6 +2,7 @@
 import ApexCharts from 'vue3-apexcharts';
 import { computed, ref } from '@vue/reactivity';
 import { useBaseStore } from '@/stores';
+import tokens from '@/theme/tokens.json';
 
 const baseStore = useBaseStore();
 
@@ -10,6 +11,7 @@ const options = computed(() => {
     chart: {
       type: 'bar',
       height: 150,
+      fontFamily: 'inherit',
     },
     plotOptions: {
       bar: {
@@ -20,8 +22,13 @@ const options = computed(() => {
     dataLabels: {
       enabled: false,
     },
-    colors: ['#5A67D8'],
+    colors: [tokens['series-1']],
+    grid: { borderColor: tokens.line },
+    tooltip: { theme: 'dark' },
+    yaxis: { labels: { style: { colors: tokens.muted } } },
     xaxis: {
+      axisBorder: { color: tokens.line },
+      axisTicks: { color: tokens.line },
       labels: {
         show: false,
         rotate: -45,

@@ -22,18 +22,18 @@ const veto = computed(() => format.calculatePercent(props.tally?.no_with_veto, t
 </script>
 
 <template>
-  <div class="progress rounded-[3px] h-6 text-xs flex items-center">
-    <div class="h-6 bg-yes flex items-center pl-2 text-white overflow-hidden" :style="`width: ${yes}`" :title="yes">
+  <div class="overflow-hidden rounded bg-active h-6 text-xs flex items-center">
+    <div class="h-6 bg-yes flex items-center pl-2 text-primary-content overflow-hidden" :style="`width: ${yes}`" :title="yes">
       {{ yes }}
     </div>
-    <div class="h-6 bg-no flex items-center text-white overflow-hidden" :style="`width: ${no}`" :title="no">
+    <div class="h-6 bg-no flex items-center text-primary-content overflow-hidden" :style="`width: ${no}`" :title="no">
       {{ no }}
     </div>
-    <div class="h-6 bg-[#B71C1C] flex items-center text-white overflow-hidden" :style="`width: ${veto};`" :title="veto">
+    <div class="h-6 bg-veto flex items-center text-main overflow-hidden" :style="`width: ${veto};`" :title="veto">
       {{ veto }}
     </div>
     <div
-      class="h-6 bg-secondary flex items-center text-white overflow-hidden"
+      class="h-6 bg-muted flex items-center text-primary-content overflow-hidden"
       :style="`width: ${abstain}`"
       :title="abstain"
     >
@@ -41,9 +41,3 @@ const veto = computed(() => format.calculatePercent(props.tally?.no_with_veto, t
     </div>
   </div>
 </template>
-<style scoped>
-.progress {
-  overflow: hidden;
-  background-color: rgba(128, 128, 128, 0.178);
-}
-</style>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import Icon from '@/components/AppIcon.vue';
 /**
  * QBTC-native replacement for the upstream `<ping-tx-dialog>`.
  *
@@ -524,9 +525,12 @@ function viewTx() {
       <div class="modal qbtc-tx-modal">
         <div class="modal-box relative">
           <label
+            role="button"
+            tabindex="0"
             :for="m.id"
             class="btn btn-sm btn-circle absolute right-2 top-2"
-            >✕</label
+            :aria-label="$t('index.close')"
+            ><Icon icon="x" /></label
           >
           <h3 class="font-bold text-lg">{{ m.title }}</h3>
 
@@ -821,6 +825,8 @@ function viewTx() {
 
             <div class="modal-action mt-4">
               <label
+                role="button"
+                tabindex="0"
                 :for="m.id"
                 class="btn btn-ghost"
                 :class="{ 'btn-disabled': submitting }"
@@ -854,7 +860,7 @@ function viewTx() {
               />
             </div>
             <div class="modal-action mt-4">
-              <label :for="m.id" class="btn btn-ghost">Close</label>
+              <label role="button" tabindex="0" :for="m.id" class="btn btn-ghost">Close</label>
               <button class="btn btn-primary" @click="viewTx">View</button>
             </div>
           </div>

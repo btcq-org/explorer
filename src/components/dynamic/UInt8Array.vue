@@ -2,6 +2,7 @@
 import { toBase64, toHex } from '@cosmjs/encoding';
 import { computed } from '@vue/reactivity';
 import { ref } from 'vue';
+import Icon from '@/components/AppIcon.vue';
 
 const props = defineProps(['value']);
 const format = ref('base64');
@@ -13,5 +14,5 @@ function change() {
 }
 </script>
 <template>
-  <span>{{ text }} <VIcon size="12" icon="mdi-cached" @click="change()" /></span>
+  <span class="font-mono text-xs">{{ text }} <button type="button" class="align-middle text-muted hover:text-main" :aria-label="format" @click="change()"><Icon icon="arrows-clockwise" /></button></span>
 </template>

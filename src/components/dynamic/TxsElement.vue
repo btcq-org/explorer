@@ -45,8 +45,8 @@ const chain = useBlockchain();
         <tr v-for="item in txs">
           <td>{{ item.injected }}</td>
           <td>
-            <span v-if="item.injected === 'Injected'">{{ item.hash }}</span>
-            <RouterLink v-else :to="`/${chain.chainName}/tx/${item.hash}`" class="text-primary dark:invert">{{
+            <span v-if="item.injected === 'Injected'" class="font-mono">{{ item.hash }}</span>
+            <RouterLink v-else :to="`/${chain.chainName}/tx/${item.hash}`" class="font-mono text-primary">{{
               item.hash
             }}</RouterLink>
           </td>
