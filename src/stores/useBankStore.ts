@@ -27,7 +27,7 @@ export const useBankStore = defineStore('bankstore', {
       this.supply = {} as Coin;
       const denom = this.staking.params.bond_denom || this.blockchain.current?.assets[0].base;
       if (denom) {
-        this.blockchain.rpc.getBankSupplyByDenom(denom).then((res) => {
+        this.fetchSupply(denom).then((res) => {
           if (res.amount) this.supply = res.amount;
         });
       }
