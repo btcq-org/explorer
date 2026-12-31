@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { useLoadState } from '@/libs/load-state';
 import { useBlockchain } from '@/stores';
 import { PageRequest, type Connection, type Pagination } from '@/types';
 import { onMounted } from 'vue';
@@ -13,6 +16,7 @@ const list = ref([] as Connection[]);
 const pageRequest = ref(new PageRequest());
 const pageResponse = ref({} as Pagination);
 const tab = ref('registry');
+const { status, track, retry } = useLoadState();
 
 onMounted(() => {
   pageload(1);
@@ -21,42 +25,52 @@ onMounted(() => {
 
 function pageload(p: number) {
   pageRequest.value.setPage(p);
-  chainStore.rpc.getIBCConnections(pageRequest.value).then((x) => {
-    list.value = x.connections;
-    pageResponse.value = x.pagination;
-    if (x.pagination.total && Number(x.pagination.total) > 0) {
-      ibcStore.showConnection(list.value[0].id);
-    }
-  });
+  track(() =>
+    chainStore.rpc.getIBCConnections(pageRequest.value).then((x) => {
+      list.value = x.connections;
+      pageResponse.value = x.pagination;
+      if (x.pagination.total && Number(x.pagination.total) > 0) {
+        ibcStore.showConnection(list.value[0].id);
+      }
+    })
+  );
 }
 </script>
 <template>
   <div>
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded shadow">
+    <div class="panel px-4 pt-3 pb-4">
       <div class="flex flex-wrap gap-4 items-center">
         <h2 class="card-title py-4">{{ $t('ibc.title') }}</h2>
         <div class="tabs tabs-boxed">
-          <a
+          <button
+            type="button"
             class="tab"
             :class="{ 'tab-active': tab === 'registry' }"
+            :aria-pressed="tab === 'registry'"
             @click="tab = 'registry'"
-            >{{ $t('ibc.registry') }}</a
           >
-          <a
+            {{ $t('ibc.registry') }}
+          </button>
+          <button
+            type="button"
             class="tab"
             :class="{ 'tab-active': tab === 'favorite' }"
+            :aria-pressed="tab === 'favorite'"
             @click="tab = 'favorite'"
-            >{{ $t('module.favorite') }}</a
           >
+            {{ $t('module.favorite') }}
+          </button>
         </div>
       </div>
       <div>
         <div v-show="tab === 'registry'" class="flex flex-wrap gap-1 p-4">
-          <span
+          <button
+            type="button"
             v-for="(s, i) in ibcStore.info"
             class="btn btn-xs btn-link mr-1"
             @click="ibcStore.fetchConnection(i)"
-            >{{
+          >
+            {{
               s.chain_1.chain_name === ibcStore.chainName
                 ? s.chain_2.chain_name
                 : s.chain_1.chain_name
@@ -66,11 +80,11 @@ function pageload(p: number) {
               s.chain_1.chain_name === ibcStore.chainName
                 ? s.chain_1.chain_name
                 : s.chain_2.chain_name
-            }}</span
-          >
+            }}
+          </button>
         </div>
         <div v-show="tab === 'favorite'" class="flex flex-wrap gap-1 p-4">
-          <div class="join border border-primary">
+          <div class="join border border-control">
             <button class="join-item px-2">
               {{ $t('ibc.connection_id') }}:
             </button>
@@ -91,7 +105,15 @@ function pageload(p: number) {
           </div>
         </div>
       </div>
-      <div class="overflow-auto mt-5">
+      <DataState
+        v-if="status !== 'ready' || list.length === 0"
+        :status="status"
+        :empty="list.length === 0"
+        :retry="retry"
+      >
+        <template #loading><Skeleton class="h-40 w-full" /></template>
+      </DataState>
+      <div v-if="status !== 'unsupported'" class="overflow-auto mt-5">
         <router-view :key="$route.fullPath"></router-view>
       </div>
     </div>

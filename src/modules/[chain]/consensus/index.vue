@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import Skeleton from '@/components/Skeleton.vue';
 import fetch from 'cross-fetch';
 import { onMounted, ref, computed, onUnmounted } from 'vue';
 import { useBlockchain, useFormatter, useStakingStore, useBaseStore } from '@/stores';
@@ -77,7 +78,7 @@ function color(i: number, txt: string) {
   if (i === roundState.value?.proposer?.index) {
     return txt === 'nil-Vote' ? 'warning' : 'primary';
   }
-  return txt === 'nil-Vote' ? 'gray-700' : 'success';
+  return txt === 'nil-Vote' ? 'muted' : 'success';
 }
 async function onChange() {
   httpstatus.value = 200;
@@ -151,7 +152,7 @@ async function update() {
 <template>
   <div>
     <!--  -->
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded shadow">
+    <div class="panel px-4 pt-3 pb-4">
       <div class="form-control">
         <label class="input-group input-group-md w-full flex">
           <!-- <input
@@ -171,66 +172,69 @@ async function update() {
       <div v-if="httpstatus !== 200" class="text-error mt-1">{{ httpstatus }}: {{ httpStatusText }}</div>
     </div>
     <!-- cards -->
+    <div v-if="httpstatus === 200 && !roundState['height/round/step']" class="mt-4 grid grid-cols-1 gap-4 md:!grid-cols-4">
+      <Skeleton v-for="i in 4" :key="i" class="h-[78px] !rounded-2xl" />
+    </div>
     <div class="mt-4" v-if="roundState['height/round/step']">
       <div class="grid grid-cols-1 md:!grid-cols-4 auto-cols-auto gap-4 pb-4">
-        <div class="bg-base-100 px-4 py-3 rounded shadow flex justify-between items-center">
+        <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="text-lg font-semibold text-main">{{ rate }}</h4>
+            <h4 class="font-mono text-lg font-semibold text-main">{{ rate }}</h4>
             <span class="text-md">{{ $t('consensus.onboard_rate') }}</span>
           </div>
           <div class="avatar placeholder">
-            <div class="bg-rose-100 text-neutral-content rounded-full w-12 h-12">
-              <span class="text-2xl text-error font-semibold">{{ $t('consensus.o') }}</span>
+            <div class="bg-raised text-neutral-content rounded-full w-12 h-12">
+              <span class="text-2xl text-primary font-semibold">{{ $t('consensus.o') }}</span>
             </div>
           </div>
         </div>
         <!-- Height -->
-        <div class="bg-base-100 px-4 py-3 rounded shadow flex justify-between items-center">
+        <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="text-lg font-semibold text-main">{{ height }}</h4>
+            <h4 class="font-mono text-lg font-semibold text-main">{{ height }}</h4>
             <span class="text-md">{{ $t('account.height') }}</span>
           </div>
           <div class="avatar placeholder">
-            <div class="bg-green-100 text-neutral-content rounded-full w-12 h-12">
-              <span class="text-2xl text-success font-semibold">{{ $t('consensus.h') }}</span>
+            <div class="bg-raised text-neutral-content rounded-full w-12 h-12">
+              <span class="text-2xl text-primary font-semibold">{{ $t('consensus.h') }}</span>
             </div>
           </div>
         </div>
         <!-- Round -->
-        <div class="bg-base-100 px-4 py-3 rounded shadow flex justify-between items-center">
+        <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="text-lg font-semibold text-main">{{ round }}</h4>
+            <h4 class="font-mono text-lg font-semibold text-main">{{ round }}</h4>
             <span class="text-md">{{ $t('consensus.round') }}</span>
           </div>
           <div class="avatar placeholder">
-            <div class="bg-violet-100 text-neutral-content rounded-full w-12 h-12">
+            <div class="bg-raised text-neutral-content rounded-full w-12 h-12">
               <span class="text-2xl text-primary font-semibold">{{ $t('consensus.r') }}</span>
             </div>
           </div>
         </div>
         <!-- Step -->
-        <div class="bg-base-100 px-4 py-3 rounded shadow flex justify-between items-center">
+        <div class="panel px-4 py-3 flex justify-between items-center">
           <div class="text-sm mb-1 flex flex-col truncate">
-            <h4 class="text-lg font-semibold text-main">{{ step }}</h4>
+            <h4 class="font-mono text-lg font-semibold text-main">{{ step }}</h4>
             <span class="text-md">{{ $t('consensus.step') }}</span>
           </div>
           <div class="avatar placeholder">
-            <div class="bg-blue-100 text-neutral-content rounded-full w-12 h-12">
-              <span class="text-2xl text-info font-semibold">{{ $t('consensus.s') }}</span>
+            <div class="bg-raised text-neutral-content rounded-full w-12 h-12">
+              <span class="text-2xl text-primary font-semibold">{{ $t('consensus.s') }}</span>
             </div>
           </div>
         </div>
       </div>
     </div>
     <!-- update -->
-    <div class="bg-base-100 p-4 rounded shadow" v-if="roundState['height/round/step']">
+    <div class="panel p-4" v-if="roundState['height/round/step']">
       <div class="flex flex-1 flex-col truncate">
-        <h2 class="text-sm card-title text-error mb-6">{{ $t('consensus.updated_at') }} {{ newTime || '' }}</h2>
+        <h2 class="text-sm card-title text-muted mb-6">{{ $t('consensus.updated_at') }} {{ newTime || '' }}</h2>
         <div v-for="item in roundState.height_vote_set" :key="item.round">
           <div class="text-xs mb-1">
             {{ $t('consensus.round') }}: {{ item.round }}
           </div>
-          <div class="text-xs break-words">{{ item.prevotes_bit_array }}</div>
+          <div class="font-mono text-xs break-all">{{ item.prevotes_bit_array }}</div>
 
           <div class="flex flex-rows flex-wrap py-6">
             <div
@@ -247,8 +251,8 @@ async function update() {
                     class="tooltip"
                     :data-tip="pre"
                     :class="{
-                      'bg-green-400': String(pre).toLowerCase() !== 'nil-vote',
-                      'bg-red-400': String(pre).toLowerCase() === 'nil-vote',
+                      'bg-success': String(pre).toLowerCase() !== 'nil-vote',
+                      'bg-error': String(pre).toLowerCase() === 'nil-vote',
                     }"
                     >&nbsp;</span
                   >
@@ -256,8 +260,8 @@ async function update() {
                     class="tooltip ml-1"
                     :data-tip="item.precommits[i]"
                     :class="{
-                      'bg-green-400': String(item.precommits[i]).toLowerCase() !== 'nil-vote',
-                      'bg-red-400': String(item.precommits[i]).toLowerCase() === 'nil-vote',
+                      'bg-success': String(item.precommits[i]).toLowerCase() !== 'nil-vote',
+                      'bg-error': String(item.precommits[i]).toLowerCase() === 'nil-vote',
                     }"
                     >&nbsp;</span
                   >
@@ -271,8 +275,8 @@ async function update() {
     </div>
 
     <!-- alert-info -->
-    <div class="text-[#00cfe8] bg-[rgba(0,207,232,0.12)] rounded shadow mt-4 alert-info">
-      <div class="drop-shadow-md px-4 pt-2 pb-2" style="box-shadow: rgba(0, 207, 232, 0.4) 0px 6px 15px -7px">
+    <div class="text-info panel !bg-notice mt-4">
+      <div class="px-4 pt-2 pb-2">
         <h2 class="text-base font-semibold">{{ $t('consensus.tips') }}</h2>
       </div>
       <div class="px-4 py-4">

@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { useLoadState } from '@/libs/load-state';
 import { useBlockchain, useFormatter, useTxDialog } from '@/stores';
 import { useWasmStore } from './WasmStore';
 import { onMounted, ref } from 'vue';
@@ -18,11 +21,15 @@ const creator = ref('');
 const field = ref('contract');
 const history = ref([]);
 
+const { status, track, retry } = useLoadState();
+
 function pageload(pageNum: number) {
   pageRequest.value.setPage(pageNum);
-  wasmStore.wasmClient.getWasmCodeList(pageRequest.value).then((x) => {
-    codes.value = x;
-  });
+  track(() =>
+    wasmStore.wasmClient.getWasmCodeList(pageRequest.value).then((x) => {
+      codes.value = x;
+    })
+  );
 }
 pageload(1);
 
@@ -41,11 +48,11 @@ function gotoHistory() {
 }
 </script>
 <template>
-  <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+  <div class="panel px-4 pt-3 pb-4 mb-4">
     <h2 class="card-title truncate w-full mb-4">{{ $t('cosmwasm.title') }}</h2>
     <div class="grid grid-flow-col auto-cols-max gap-4 overflow-hidden">
-      <div class="join w-full border border-primary">
-        <select v-model="field" class="select select-primary">
+      <div class="join w-full border border-control">
+        <select v-model="field" class="select select-bordered">
           <option value="contract">Contract</option>
           <option value="creator">Creator</option>
         </select>
@@ -53,7 +60,7 @@ function gotoHistory() {
         <button class="join-item btn btn-primary" @click="myContracts()">{{ $t('cosmwasm.btn_query') }}</button>
       </div>
       <div>
-        <select v-model="togo" class="select select-primary" @change="gotoHistory()">
+        <select v-model="togo" class="select select-bordered" @change="gotoHistory()">
           <option value="">History</option>
           <option v-for="(v, index) in history" :key="index" :value="v">...{{ String(v).substring(45) }}</option>
         </select>
@@ -71,18 +78,22 @@ function gotoHistory() {
           </tr>
         </thead>
         <tbody>
+          <Skeleton v-if="status === 'loading'" :rows="5" :cols="4" />
+          <tr v-else-if="!codes.code_infos?.length">
+            <td colspan="4"><DataState :status="status" empty :retry="retry" /></td>
+          </tr>
           <tr v-for="(v, index) in codes.code_infos" :key="index">
-            <td>{{ v.code_id }}</td>
+            <td class="font-mono">{{ v.code_id }}</td>
             <td>
               <RouterLink
                 :to="`/${props.chain}/cosmwasm/${v.code_id}/contracts`"
-                class="truncate max-w-[200px] block text-primary dark:invert"
+                class="font-mono truncate max-w-[200px] block text-primary"
                 :title="v.data_hash"
               >
                 {{ v.data_hash }}
               </RouterLink>
             </td>
-            <td>{{ v.creator }}</td>
+            <td class="font-mono">{{ v.creator }}</td>
             <td>
               {{ v.instantiate_permission?.permission }}
               <span>{{ v.instantiate_permission?.address }} {{ v.instantiate_permission?.addresses.join(', ') }}</span>
@@ -92,7 +103,7 @@ function gotoHistory() {
       </table>
       <div class="flex justify-between">
         <PaginationBar :limit="pageRequest.limit" :total="codes.pagination?.total" :callback="pageload" />
-        <label for="wasm_store_code" class="btn btn-primary my-5" @click="dialog.open('wasm_store_code', {})">{{
+        <label role="button" tabindex="0" for="wasm_store_code" class="btn btn-primary my-5" @click="dialog.open('wasm_store_code', {})">{{
           $t('cosmwasm.btn_up_sc')
         }}</label>
       </div>

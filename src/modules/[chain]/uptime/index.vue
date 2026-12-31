@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { actionStatus } from '@/libs/load-state';
 import { ref, onMounted, computed, onUnmounted } from 'vue';
 import { fromHex, toBase64, fromBase64, toHex } from '@cosmjs/encoding';
 import { useStakingStore, useBaseStore, useBlockchain, useFormatter } from '@/stores';
@@ -35,7 +38,7 @@ interface ValidatorUnit {
 
 function padding(blocks: BlockColor[] = []) {
   const raw = Array(50)
-    .fill({ height: '0', color: 'bg-secondary' } as BlockColor)
+    .fill({ height: '0', color: 'bg-active' } as BlockColor)
     .concat(blocks);
   return raw.slice(raw.length - 50);
 }
@@ -61,6 +64,11 @@ const validatorSet = computed(() => {
     };
   });
 });
+
+// The rows come from the active validators in the staking store.
+const status = computed(() =>
+  validatorSet.value.length > 0 ? 'ready' : actionStatus('stakingStore/fetchAcitveValdiators')
+);
 
 const blockColors = ref({} as Record<string, BlockColor[]>);
 
@@ -162,12 +170,12 @@ function fillblock(b: Block, direction: string = 'end') {
     const block = blockColors.value[v.base64] || [];
     let color = {
       height: b.block.header.height,
-      color: 'bg-red-500',
+      color: 'bg-error',
     };
     if (sig) {
       color = {
         height: b.block.header.height,
-        color: sig.block_id_flag === 'BLOCK_ID_FLAG_COMMIT' ? 'bg-green-500' : 'bg-yellow-500',
+        color: sig.block_id_flag === 'BLOCK_ID_FLAG_COMMIT' ? 'bg-success' : 'bg-warning',
       };
     }
     if (direction === 'end') {
@@ -202,45 +210,55 @@ function changeTab(v: string) {
 <template>
   <div>
     <div class="tabs tabs-boxed bg-transparent mb-4">
-      <a class="tab text-gray-400 capitalize" :class="{ 'tab-active': tab === '3' }" @click="changeTab('3')">{{
+      <button type="button" class="tab capitalize" :class="{ 'tab-active': tab === '3' }" :aria-pressed="tab === '3'" @click="changeTab('3')">{{
         $t('uptime.overall')
-      }}</a>
-      <a class="tab text-gray-400 capitalize" :class="{ 'tab-active': tab === '2' }" @click="changeTab('2')">{{
+      }}</button>
+      <button type="button" class="tab capitalize" :class="{ 'tab-active': tab === '2' }" :aria-pressed="tab === '2'" @click="changeTab('2')">{{
         $t('module.blocks')
-      }}</a>
-      <RouterLink :to="`/${chain}/uptime/customize`">
-        <a class="tab text-gray-400 capitalize">{{ $t('uptime.customize') }}</a>
-      </RouterLink>
+      }}</button>
+      <RouterLink :to="`/${chain}/uptime/customize`" class="tab capitalize">{{ $t('uptime.customize') }}</RouterLink>
     </div>
-    <div class="bg-base-100 px-5 pt-5">
+    <div class="panel px-5 pt-5">
       <div class="flex items-center gap-x-4">
         <input
           type="text"
           v-model="keyword"
           placeholder="Keywords to filter validators"
-          class="input input-sm w-full flex-1 border border-gray-200 dark:border-gray-600"
+          class="input input-sm w-full flex-1"
         />
       </div>
 
       <!-- grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-4 mt-4 -->
       <div :class="tab === '2' ? '' : 'hidden'">
-        <div class="flex flex-row flex-wrap gap-x-4 mt-4 justify-center">
+        <DataState
+          v-if="status !== 'ready' || validatorSet.length === 0"
+          :status="status"
+          empty
+          :retry="() => stakingStore.fetchAcitveValdiators()"
+        >
+          <template #loading>
+            <div class="mt-4 flex flex-row flex-wrap justify-center gap-x-4 gap-y-2">
+              <Skeleton v-for="i in 20" :key="i" class="h-11 w-[248px]" />
+            </div>
+          </template>
+        </DataState>
+        <div v-else class="flex flex-row flex-wrap gap-x-4 mt-4 justify-center">
           <div v-for="(unit, i) in grid" :key="i">
             <div class="flex justify-between py-0 w-[248px]">
               <label class="truncate text-sm">
-                <span class="ml-1 text-black dark:text-white"
+                <span class="ml-1 text-main"
                   >{{ i + 1 }}.{{ unit.moniker }}</span
                 >
               </label>
               <div
                 v-if="Number(unit?.missed_blocks_counter || 0) > 10"
-                class="badge badge-sm bg-transparent border-0 text-red-500 font-bold"
+                class="badge badge-sm font-mono bg-transparent border-0 text-error font-bold"
               >
                 {{ unit?.missed_blocks_counter }}
               </div>
               <div
                 v-else
-                class="badge badge-sm bg-transparent text-green-600 border-0 font-bold"
+                class="badge badge-sm font-mono bg-transparent text-success border-0 font-bold"
               >
                 {{ unit?.missed_blocks_counter }}
               </div>
@@ -250,10 +268,10 @@ function changeTab(v: string) {
         </div>
         <div class="mt-5 text-xs flex justify-center gap-2">
           <span class="font-bold">{{ $t('uptime.legend') }}: </span>
-          <span class="bg-green-500">&nbsp;</span> {{ $t('uptime.committed') }}
-          <span class="bg-yellow-500">&nbsp;</span>
+          <span class="bg-success">&nbsp;</span> {{ $t('uptime.committed') }}
+          <span class="bg-warning">&nbsp;</span>
           {{ $t('uptime.precommitted') }}
-          <span class="bg-red-500">&nbsp;</span> {{ $t('uptime.missed') }}
+          <span class="bg-error">&nbsp;</span> {{ $t('uptime.missed') }}
         </div>
       </div>
 
@@ -269,12 +287,18 @@ function changeTab(v: string) {
               <td>{{ $t('uptime.tombstoned') }}</td>
             </tr>
           </thead>
+          <tbody v-if="status !== 'ready'">
+            <Skeleton v-if="status === 'loading'" :rows="10" :cols="6" />
+            <tr v-else>
+              <td colspan="6"><DataState :status="status" :retry="() => stakingStore.fetchAcitveValdiators()" /></td>
+            </tr>
+          </tbody>
           <tr v-for="(v, i) in grid" class="hover">
             <td>
               <div class="truncate max-w-sm">{{ i + 1 }}. {{ v.moniker }}</div>
             </td>
             <td class="text-right">
-              <span :class="v.uptime && v.uptime > 0.95 ? 'text-green-500' : 'text-red-500'">
+              <span :class="v.uptime && v.uptime > 0.95 ? 'text-success' : 'text-error'">
                 <div class="tooltip" :data-tip="`${v.missed_blocks_counter} missing blocks`">
                   {{ format.percent(v.uptime) }}
                 </div>
@@ -308,7 +332,7 @@ function changeTab(v: string) {
               <td colspan="2" class="text-right">
                 {{ $t('uptime.minimum_uptime') }}:
                 <span class="lowercase tooltip" :data-tip="`Window size: ${slashingParam.signed_blocks_window}`"
-                  ><span class="ml-2 btn btn-error btn-xs">{{
+                  ><span class="ml-2 badge border-line bg-raised font-mono text-main">{{
                     format.percent(slashingParam.min_signed_per_window)
                   }}</span>
                 </span>
@@ -332,8 +356,3 @@ function changeTab(v: string) {
   }
 </route>
 
-<style lang="scss">
-.v-field--variant-outlined .v-field__outline__notch {
-  border-width: 0 !important;
-}
-</style>

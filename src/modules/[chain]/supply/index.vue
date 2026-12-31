@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { useLoadState } from '@/libs/load-state';
 import { ref } from '@vue/reactivity';
 import { useBlockchain, useFormatter } from '@/stores';
 import {
@@ -10,14 +13,13 @@ import {
 import { onMounted } from 'vue';
 import type { Asset } from '@/types/chaindata';
 import PaginationBar from '@/components/PaginationBar.vue';
-import Loading from '@/components/Loading.vue';
 const props = defineProps(['chain']);
 
 const format = useFormatter();
 const chainStore = useBlockchain();
 
 const list = ref([] as { denom: string; amount: string; base: string; info: string; logo: string | undefined }[]);
-const loading = ref(true);
+const { status, track, retry } = useLoadState();
 
 const pageRequest = ref(new PageRequest());
 const pageResponse = ref({} as Pagination);
@@ -56,8 +58,7 @@ async function mergeDenomMetadata(denom: string, denomsMetadatas: DenomMetadata[
 
 function pageload(p: number) {
   pageRequest.value.setPage(p);
-  loading.value = true;
-  chainStore.rpc
+  track(() => chainStore.rpc
     .getBankDenomMetadata()
     .then(async (denomsMetaResponse) => {
       const bankSupplyResponse = await chainStore.rpc.getBankSupply(pageRequest.value);
@@ -75,12 +76,11 @@ function pageload(p: number) {
         })
       );
       pageResponse.value = bankSupplyResponse.pagination;
-    })
-    .finally(() => (loading.value = false));
+    }));
 }
 </script>
 <template>
-  <div class="overflow-auto bg-base-100">
+  <div class="panel overflow-auto">
     <table class="table table-compact">
       <thead class="bg-base-200">
         <tr>
@@ -91,21 +91,24 @@ function pageload(p: number) {
           <td>Base</td>
         </tr>
       </thead>
-      <tbody v-if="!loading">
+      <tbody>
+        <Skeleton v-if="status === 'loading'" class="!h-7" :rows="3" :cols="5" />
+        <tr v-else-if="list.length === 0">
+          <td colspan="5"><DataState :status="status" empty :retry="retry" /></td>
+        </tr>
         <tr v-for="item in list" class="hover">
           <td>
             <img v-if="item.logo" :src="item.logo" class="w-7 h-7" />
           </td>
           <td>{{ item.denom }}</td>
-          <td>{{ item.amount }}</td>
+          <td class="font-mono">{{ item.amount }}</td>
           <td>{{ item.info }}</td>
-          <td>{{ item.base }}</td>
+          <td class="font-mono text-muted">{{ item.base }}</td>
         </tr>
       </tbody>
     </table>
-    <Loading v-if="loading" :bordered="false" />
     <PaginationBar
-      v-else
+      v-if="status === 'ready'"
       :limit="pageRequest.limit"
       :total="pageResponse.total"
       :callback="pageload"

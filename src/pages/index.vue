@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
 import { useDashboard, LoadingStatus } from '@/stores';
 import type { ChainConfig } from '@/types/chaindata';
 import ChainSummary from '@/components/ChainSummary.vue';
@@ -39,7 +39,7 @@ const chainStore = useBlockchain();
     <div
       class="flex md:!flex-row flex-col items-center justify-center mb-6 mt-14 gap-2"
     >
-      <div class="w-16 rounded-full">
+      <div class="w-16 rounded-full text-primary">
         <svg
           version="1.0"
           xmlns="http://www.w3.org/2000/svg"
@@ -48,8 +48,8 @@ const chainStore = useBlockchain();
         >
           <g
             transform="translate(0.000000,132.000000) scale(0.100000,-0.100000)"
-            :fill="chainStore.current?.themeColor || '#666CFF'"
-            class="dark:invert"
+            :fill="chainStore.current?.themeColor || 'currentColor'"
+            
             stroke="none"
           >
             <path
@@ -75,7 +75,7 @@ const chainStore = useBlockchain();
           </g>
         </svg>
       </div>
-      <h1 class="text-primary dark:invert text-3xl md:!text-6xl font-bold">
+      <h1 class="text-main text-3xl md:!text-6xl font-bold">
         {{ $t('pages.title') }}
       </h1>
     </div>
@@ -88,7 +88,7 @@ const chainStore = useBlockchain();
       <progress class="progress progress-info w-80 h-1"></progress>
     </div>
 
-    <div v-if="featured.length > 0" class="text-center text-base mt-6 text-primary">
+    <div v-if="featured.length > 0" class="text-center text-base mt-6 text-main">
       <h2 class="mb-6">Featured Blockchains 🔥</h2>
     </div>
 
@@ -99,12 +99,12 @@ const chainStore = useBlockchain();
       <ChainSummary v-for="(chain, index) in featured" :key="index" :name="chain.chainName" />
     </div>
 
-    <div class="text-center text-base mt-6 text-primary">
+    <div class="text-center text-base mt-6 text-main">
       <h2 class="mb-6">{{ $t('pages.description') }}</h2>
     </div>
 
-    <div class="flex items-center rounded-lg bg-base-100 border border-gray-200 dark:border-gray-700 mt-10">
-      <Icon icon="mdi:magnify" class="text-2xl text-gray-400 ml-3" />
+    <div class="panel flex items-center border border-control mt-10">
+      <Icon icon="magnifying-glass" class="text-2xl text-muted ml-3" />
       <input
         :placeholder="$t('pages.search_placeholder')"
         class="px-4 h-10 bg-transparent flex-1 outline-none text-base"
@@ -118,10 +118,4 @@ const chainStore = useBlockchain();
     </div>
   </div>
 </template>
-
-<style scoped>
-.logo path {
-  fill: #171d30;
-}
-</style>
 @/components/ad/ad

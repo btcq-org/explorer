@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import Icon from '@/components/AppIcon.vue';
 import AdBanner from '@/components/ad/AdBanner.vue';
 import { get } from '@/libs';
 import { useBlockchain, useFormatter, useGovStore } from '@/stores';
@@ -80,14 +81,14 @@ onMounted(() => {
   <div>
     <div class="flex flex-col items-center justify-center mb-6 mt-14 gap-4">
       <img v-if="chainStore.current?.logo" :src="`${chainStore.current?.logo}`" class="w-16 rounded-md" />
-      <div v-else class="w-16 rounded-full">
+      <div v-else class="w-16 rounded-full text-primary">
         <svg
           version="1.0"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 150.000000 132.000000"
           preserveAspectRatio="xMidYMid meet"
         >
-          <g transform="translate(0.000000,132.000000) scale(0.100000,-0.100000)" fill="#666CFF" class="" stroke="none">
+          <g transform="translate(0.000000,132.000000) scale(0.100000,-0.100000)" fill="currentColor" stroke="none">
             <path
               d="M500 1310 l-125 -5 -182 -315 c-100 -173 -182 -321 -182 -329 -1 -7
             81 -159 181 -337 l183 -324 372 0 371 0 186 325 c102 179 186 330 186 337 0 7
@@ -111,38 +112,38 @@ onMounted(() => {
           </g>
         </svg>
       </div>
-      <h1 class="text-primary text-3xl md:!text-6xl font-bold capitalize">{{ chainStore.chainName }} Faucet</h1>
+      <h1 class="text-main text-3xl md:!text-6xl font-bold capitalize">{{ chainStore.chainName }} Faucet</h1>
     </div>
-    <div class="bg-base-100 my-5 px-4 pt-3 pb-4 rounded shadow">
+    <div class="panel my-5 px-4 pt-3 pb-4">
       <h2 class="card-title">Get Tokens</h2>
       <input
         type="text"
         v-model="address"
-        class="mt-4 mb-4 w-full border border-gray-300 rounded-md p-2"
+        class="input mt-4 mb-4 w-full font-mono"
         :class="{ 'input-error': !validAddress }"
         :disabled="notReady"
         placeholder="Enter your address"
       />
-      <button class="btn btn-primary w-full bg-primary text-white" :disabled="notReady" @click="claim()">
+      <button class="btn btn-primary w-full" :disabled="notReady" @click="claim()">
         Get Tokens
       </button>
     </div>
 
     <AdBanner id="home-banner-ad" unit="banner" />
 
-    <div class="bg-base-100 my-5 px-4 pt-3 pb-4 rounded shadow">
+    <div class="panel my-5 px-4 pt-3 pb-4">
       <h2 class="card-title">Enable Faucet</h2>
       <div class="mt-4">
         <span class="text-base"> 1. Submit chain configuration</span>
         <div class="mockup-code bg-base-200 my-2 gap-4">
           <div v-for="it in checklist">
-            <pre><code class="text-gray-800 dark:invert">{{ it.title }}: </code>{{ it.status ? '✅' : '❌' }} </pre>
+            <pre><code class="text-main">{{ it.title }}: </code><Icon :icon="it.status ? 'check-circle' : 'x-circle'" class="inline" :class="it.status ? 'text-success' : 'text-error'" /> </pre>
           </div>
 
-          <pre class="text-xs text-red-500">{{ configChecker }}</pre>
+          <pre class="text-xs text-error">{{ configChecker }}</pre>
           <pre></pre>
           <a
-            class="btn-ghost text-white rounded-md p-2 ml-4"
+            class="btn-ghost text-main rounded-md p-2 ml-4"
             href="https://github.com/ping-pub/ping.pub/blob/main/faucet.md"
             >Update</a
           >
@@ -150,10 +151,10 @@ onMounted(() => {
 
         <span class="text-base"> 2. Fund the faucet account</span>
         <div class="mockup-code bg-base-200 my-2">
-          <pre data-prefix=">"><code class=" text-gray-800 dark:invert"> Faucet Address: {{ faucet }} </code></pre>
+          <pre data-prefix=">"><code class="text-main"> Faucet Address: {{ faucet }} </code></pre>
           <pre
             data-prefix=">"
-          ><code class="text-gray-800 dark:invert"> Balances: {{ format.formatTokensExact(balances) }} </code></pre>
+          ><code class="text-main"> Balances: {{ format.formatTokensExact(balances) }} </code></pre>
         </div>
       </div>
     </div>
@@ -161,11 +162,11 @@ onMounted(() => {
     <div class="modal" role="dialog">
       <div class="modal-box">
         <div v-if="ret.status === 'error'">
-          <h3 class="font-bold text-red-500">Error</h3>
+          <h3 class="font-bold text-error">Error</h3>
           <div>{{ ret.message }}</div>
         </div>
         <div v-else-if="ret.status === 'ok'">
-          <h3 class="font-bold text-green-500">Token Sent!</h3>
+          <h3 class="font-bold text-success">Token Sent!</h3>
           <div class="text-center mt-4">
             <RouterLink :to="`/${chainStore.chainName}/tx/${ret.result.txhash}`">View Transaction</RouterLink>
           </div>
@@ -173,7 +174,7 @@ onMounted(() => {
         <h3 v-else class="font-bold text-lg">Processing <span class="loading loading-bars loading-sm"></span></h3>
 
         <div class="modal-action">
-          <label for="my_modal_6" class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</label>
+          <label role="button" tabindex="0" for="my_modal_6" class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" :aria-label="$t('index.close')"><Icon icon="x" /></label>
         </div>
         <div class="py-2">
           <div>
