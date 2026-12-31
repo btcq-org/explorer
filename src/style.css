@@ -76,6 +76,13 @@ html[data-theme] :focus-visible:focus-visible {
   .key-number {
     @apply font-mono text-primary;
   }
+  /* A name/value table: the second cell of a row is its value, in nested tables too. */
+  .key-table :where(td:nth-child(2)) {
+    @apply text-primary;
+  }
+  .key-table :where(td:nth-child(2) :is(th, td:not(:nth-child(2)))) {
+    @apply text-main;
+  }
   /* Used by src/components/Skeleton.vue. */
   .skeleton-block {
     @apply animate-pulse rounded-lg bg-hover;

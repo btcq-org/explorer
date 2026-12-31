@@ -59,7 +59,7 @@ onMounted(() => {
       <div class="text-base mb-3 text-main">{{ store.appVersion?.title }}</div>
       <DataState :status="abciStatus" :retry="load.abci">
         <template #loading><Skeleton class="h-[320px] w-full" /></template>
-        <ArrayObjectElement :value="store.appVersion?.items" :thead="false" />
+        <ArrayObjectElement class="key-table" :value="store.appVersion?.items" :thead="false" />
       </DataState>
     </div>
 
@@ -68,7 +68,7 @@ onMounted(() => {
       <div class="text-base mb-3 text-main">{{ store.nodeVersion?.title }}</div>
       <DataState :status="abciStatus" :retry="load.abci">
         <template #loading><Skeleton class="h-[320px] w-full" /></template>
-        <ArrayObjectElement :value="store.nodeVersion?.items" :thead="false" />
+        <ArrayObjectElement class="key-table" :value="store.nodeVersion?.items" :thead="false" />
       </DataState>
     </div>
   </div>
