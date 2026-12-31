@@ -3,6 +3,9 @@ import { computed, ref } from '@vue/reactivity';
 import { useBaseStore, useBlockchain, useFormatter } from '@/stores';
 import { PageRequest, type AuthAccount, type Pagination } from '@/types';
 import { onMounted } from 'vue';
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { useLoadState } from '@/libs/load-state';
 import PaginationBar from '@/components/PaginationBar.vue';
 const props = defineProps(['chain']);
 
@@ -12,16 +15,20 @@ const accounts = ref([] as AuthAccount[]);
 const pageRequest = ref(new PageRequest());
 const pageResponse = ref({} as Pagination);
 
+const { status, track, retry } = useLoadState();
+
 onMounted(() => {
   pageload(1);
 });
 
 function pageload(p: number) {
   pageRequest.value.setPage(p);
-  chainStore.rpc.getAuthAccounts(pageRequest.value).then((x) => {
-    accounts.value = x.accounts;
-    pageResponse.value = x.pagination;
-  });
+  track(() =>
+    chainStore.rpc.getAuthAccounts(pageRequest.value).then((x) => {
+      accounts.value = x.accounts;
+      pageResponse.value = x.pagination;
+    })
+  );
 }
 
 function showType(v: string) {
@@ -52,7 +59,7 @@ function showPubkey(v: any) {
 }
 </script>
 <template>
-  <div class="overflow-x-auto">
+  <div class="panel overflow-x-auto">
     <table class="table table-compact">
       <thead>
         <tr>
@@ -63,15 +70,21 @@ function showPubkey(v: any) {
           <td>{{ $t('account.pub_key') }}</td>
         </tr>
       </thead>
+      <tbody>
+      <Skeleton v-if="status === 'loading'" :rows="10" :cols="5" />
+      <tr v-else-if="accounts.length === 0">
+        <td colspan="5"><DataState :status="status" empty :retry="retry" /></td>
+      </tr>
       <tr v-for="acc in accounts">
         <td>{{ showType(acc['@type']) }}</td>
         <td>
-          <RouterLink :to="`/${chain}/account/${showAddress(acc)}`">{{ showAddress(acc) }}</RouterLink>
+          <RouterLink class="font-mono text-primary" :to="`/${chain}/account/${showAddress(acc)}`">{{ showAddress(acc) }}</RouterLink>
         </td>
-        <td>{{ showAccountNumber(acc) }}</td>
-        <td>{{ showSequence(acc) }}</td>
-        <td>{{ showPubkey(acc) }}</td>
+        <td class="font-mono">{{ showAccountNumber(acc) }}</td>
+        <td class="font-mono">{{ showSequence(acc) }}</td>
+        <td class="font-mono text-xs text-muted">{{ showPubkey(acc) }}</td>
       </tr>
+      </tbody>
     </table>
     <PaginationBar :limit="pageRequest.limit" :total="pageResponse.total" :callback="pageload" />
   </div>

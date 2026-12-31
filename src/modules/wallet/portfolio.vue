@@ -4,7 +4,7 @@ import type { Coin, Delegation } from '@/types';
 import { ref, watchEffect } from 'vue';
 import type { AccountEntry } from './utils';
 import { computed } from 'vue';
-import { useBaseStore, useBlockchain, useFormatter } from '@/stores';
+import { useBlockchain, useFormatter } from '@/stores';
 import DonutChart from '@/components/charts/DonutChart.vue';
 import ApexCharts from 'vue3-apexcharts';
 import { get } from '@/libs';
@@ -204,16 +204,14 @@ const changeData = computed(() => {
   return [{ name: 'value', data: sum }];
 });
 
-const baseStore = useBaseStore();
 const chartConfig = computed(() => {
-  const theme = baseStore.theme;
   const labels = [] as any[];
   const time = new Date().getTime();
   for (let i = 0; i < 168; i++) {
     // only works for 14d
     labels.unshift(time - i * 2 * 60 * 60 * 1000);
   }
-  return getMarketPriceChartConfig(theme, labels);
+  return getMarketPriceChartConfig(labels);
 });
 
 const currencySign = computed(() => {
@@ -242,13 +240,13 @@ const currencySign = computed(() => {
 </script>
 <template>
   <div class="overflow-x-auto w-full rounded-md">
-    <div class="flex flex-wrap justify-between bg-base-100 p-5">
+    <div class="panel flex flex-wrap justify-between p-5">
       <div class="min-w-0">
         <h2 class="text-2xl font-bold leading-7 sm:!truncate sm:!text-3xl sm:!tracking-tight">Portfolio</h2>
         <div>
           <div class="flex items-center text-sm">
             Currency:
-            <select v-model="currency" @change="loadPrice" class="ml-1 uppercase">
+            <select v-model="currency" @change="loadPrice" class="ml-1 uppercase rounded-lg border border-control bg-field text-main">
               <option>usd</option>
               <option>cny</option>
               <option>eur</option>
@@ -278,7 +276,7 @@ const currencySign = computed(() => {
         </div>
       </div>
     </div>
-    <div class="bg-base-100">
+    <div class="panel mt-4 overflow-hidden">
       <div v-if="tokenList" class="grid grid-cols-1 md:grid-cols-3">
         <div>
           <DonutChart
@@ -329,7 +327,7 @@ const currencySign = computed(() => {
       </div>
       <div class="p-4 text-center" v-if="tokenList.length === 0">No Data</div>
     </div>
-    <div class="text-center my-5 bg-base-200">
+    <div class="panel text-center my-5">
       <RouterLink to="./accounts" class="btn btn-link"
         >Add More Asset</RouterLink
       >
