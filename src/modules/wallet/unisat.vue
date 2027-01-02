@@ -102,11 +102,11 @@ function suggest() {
         @change="initParamsForKeplr"
       >
         <option v-for="c in dashboard.chains" :value="c">
-          {{ c.chainName }}
+          {{ dashboard.displayName(c.chainName) }}
         </option>
       </select>
       <button class="btn btn-primary px-10" @click="suggest">
-        Add {{ selected.chainName }} TO Unisat Wallet
+        Add {{ dashboard.displayName(selected.chainName) }} TO Unisat Wallet
       </button>
     </div>
     <div class="text-main mt-5">

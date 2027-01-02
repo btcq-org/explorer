@@ -112,7 +112,7 @@ onMounted(() => {
           </g>
         </svg>
       </div>
-      <h1 class="text-main text-3xl md:!text-6xl font-bold capitalize">{{ chainStore.chainName }} Faucet</h1>
+      <h1 class="text-main text-3xl md:!text-6xl font-bold capitalize">{{ chainStore.dashboard.displayName(chainStore.chainName) }} Faucet</h1>
     </div>
     <div class="panel my-5 px-4 pt-3 pb-4">
       <h2 class="card-title">Get Tokens</h2>

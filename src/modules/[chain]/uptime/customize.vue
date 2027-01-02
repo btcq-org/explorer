@@ -155,7 +155,7 @@ function color(v: string) {
         <tbody>
           <tr v-for="(v, i) in list" class="hover">
             <td>{{ i + 1 }}</td>
-            <td class="capitalize">{{ v.chainName }}</td>
+            <td class="capitalize">{{ dashboard.displayName(v.chainName) }}</td>
             <td>{{ v.v.name }}</td>
             <td>
               <span v-if="v.sigingInfo">{{
@@ -227,7 +227,7 @@ function color(v: string) {
           <div class="input-group input-group-md">
             <select v-model="selectChain" class="select select-bordered capitalize" @change="changeChain">
               <option v-for="v in dashboard.chains" :value="v.chainName">
-                {{ v.chainName }}
+                {{ dashboard.displayName(v.chainName) }}
               </option>
             </select>
             <input v-model="keyword" type="text" class="input w-full" placeholder="keywords to filter validator" />
