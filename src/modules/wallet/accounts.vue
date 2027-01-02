@@ -229,7 +229,7 @@ async function loadBalances(chainName: string, endpoint: string, address: string
                   <a>
                     <img :src="x.account.logo" class="w-8 h-8 mr-2" />
                     <span class="font-bold capitalize"
-                      >{{ x.account.chainName }} <br />
+                      >{{ dashboard.displayName(x.account.chainName) }} <br />
                       <span class="text-xs font-normal sm:w-16 sm:overflow-hidden font-mono">{{ x.account.address }}</span>
                     </span>
                     <label class="btn btn-xs btn-line text-error" @click="removeAddress(x.account.address)">Remove</label>
@@ -353,7 +353,7 @@ async function loadBalances(chainName: string, endpoint: string, address: string
                       :data-tip="`Coin Type: ${acc.coinType}`"
                     >
                       <div class="font-bold capitalize" :class="acc.compatiable ? 'text-success' : 'text-error'">
-                        {{ acc.chainName }}
+                        {{ dashboard.displayName(acc.chainName) }}
                       </div>
                     </div>
                     <div class="font-mono text-xs text-muted hidden md:!block">

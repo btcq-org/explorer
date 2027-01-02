@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="public/logos/qbtc.svg" alt="qBTC" width="120" />
+<img src="public/logos/qbtc.svg" alt="QBTC" width="120" />
 
-<h1>qBTC Explorer</h1>
+<h1>QBTC Explorer</h1>
 
-**A light block explorer and wallet for the qBTC chain.**
+**A light block explorer and wallet for the QBTC chain.**
 
 </div>
 
-`qBTC Explorer` is a single-chain explorer for [qBTC](https://rest.qbtc.net), built on top of [Ping Dashboard](https://github.com/ping-pub/explorer). It fetches data live from the qBTC LCD/RPC endpoints with no caching or pre-processing — what you see is the chain's actual state at the moment of query.
+`QBTC Explorer` is a single-chain explorer for [QBTC](https://rest.qbtc.net), built on top of [Ping Dashboard](https://github.com/ping-pub/explorer). It fetches data live from the QBTC LCD/RPC endpoints with no caching or pre-processing — what you see is the chain's actual state at the moment of query.
 
 ## Endpoints
 

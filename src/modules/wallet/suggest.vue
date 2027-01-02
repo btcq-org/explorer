@@ -164,7 +164,7 @@ function suggest() {
       </select>
       <select v-model="selected" class="select select-bordered mx-5" @change="onchange">
         <option v-for="c in chains" :value="c">
-          {{ c.chainName }}
+          {{ dashboard.displayName(c.chainName) }}
         </option>
       </select>
       <label
@@ -181,7 +181,7 @@ function suggest() {
     </div>
     <div class="mt-4 mb-4">
       <button class="btn btn-primary mr-2" @click="suggest">
-        Suggest {{ selected.chainName }} TO {{ wallet }}
+        Suggest {{ dashboard.displayName(selected.chainName) }} TO {{ wallet }}
       </button>
 
       <div class="mt-4">

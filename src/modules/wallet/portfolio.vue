@@ -314,7 +314,7 @@ const currencySign = computed(() => {
                     </div>
                   </div>
                   <span class="uppercase font-bold text-lg">{{ format.tokenDisplayDenom(x.denom) }}</span> @
-                  <span class="capitalize">{{ x.chainName }} </span>
+                  <span class="capitalize">{{ chainStore.dashboard.displayName(x.chainName) }} </span>
                 </div>
               </td>
               <td class="text-right">

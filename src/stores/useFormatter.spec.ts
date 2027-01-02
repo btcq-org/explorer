@@ -16,7 +16,7 @@ vi.mock('@/stores', () => ({
 const { useFormatter } = await import('./useFormatter');
 const { convertFromLocal } = await vi.importActual<typeof import('./useDashboard')>('./useDashboard');
 
-// The real qBTC asset definition, converted the same way the app does.
+// The real QBTC asset definition, converted the same way the app does.
 const qbtcAssets = convertFromLocal(qbtcConfig as any).assets;
 const evmAsset = {
   base: 'aevm',

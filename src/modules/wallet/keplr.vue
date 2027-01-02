@@ -38,11 +38,11 @@ function suggest() {
     <div class="flex">
       <select v-model="selected" class="select select-bordered mx-5" @change="initParamsForKeplr">
         <option v-for="c in dashboard.chains" :value="c">
-          {{ c.chainName }}
+          {{ dashboard.displayName(c.chainName) }}
         </option>
       </select>
       <button class="btn btn-primary px-10" @click="suggest">
-        Add {{ selected.chainName }} TO Keplr Wallet
+        Add {{ dashboard.displayName(selected.chainName) }} TO Keplr Wallet
       </button>
     </div>
     <div class="text-main mt-5">

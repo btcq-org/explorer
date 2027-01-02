@@ -82,6 +82,7 @@ export function convertFromLocal(lc: LocalChainConfig): ChainConfig {
   conf.networkType = lc.network_type;
   conf.coinType = lc.coin_type;
   conf.prettyName = lc.registry_name || lc.chain_name;
+  conf.displayName = lc.display_name;
   conf.endpoints = {
     rest: apiConverter(lc.api),
     rpc: apiConverter(lc.rpc),
@@ -194,6 +195,12 @@ export const useDashboard = defineStore('dashboard', {
     },
   },
   actions: {
+    /** The name to show for a chain: its configured display name, else its name. */
+    displayName(chainName?: string): string {
+      if (!chainName) return '';
+      const conf = this.chains[chainName];
+      return conf?.displayName || conf?.prettyName || chainName;
+    },
     async initial() {
       await this.loadingFromLocal();
       //await this.loadingFromRegistry()

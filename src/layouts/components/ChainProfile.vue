@@ -3,6 +3,14 @@ import { useBlockchain, useBaseStore } from '@/stores';
 import type { Endpoint } from '@/types/chaindata';
 import { useRouter } from 'vue-router';
 const chainStore = useBlockchain();
+
+// An endpoint without a named provider is labelled with its host's domain,
+// which for the chain's own endpoints is the chain name: show that as the chain is shown.
+function providerName(endpoint: Endpoint) {
+  return endpoint.provider === chainStore.chainName
+    ? chainStore.dashboard.displayName(chainStore.chainName)
+    : endpoint.provider;
+}
 const baseStore = useBaseStore();
 chainStore.initial();
 const router = useRouter();
@@ -33,7 +41,7 @@ function changeEndpoint(item: Endpoint) {
           {{
             baseStore.latest?.block?.header?.height
               ? `#${baseStore.latest.block.header.height}`
-              : chainStore.chainName || ''
+              : chainStore.dashboard.displayName(chainStore.chainName)
           }}
           <span class="text-error">{{ baseStore.connected ? '' : 'disconnected' }}</span>
         </div>
@@ -55,7 +63,7 @@ function changeEndpoint(item: Endpoint) {
         <div class="flex flex-col">
           <div class="flex items-center justify-between w-full">
             <div class="text-main capitalize">
-              {{ item.provider }}
+              {{ providerName(item) }}
             </div>
             <span
               v-if="item.address === chainStore.endpoint?.address"

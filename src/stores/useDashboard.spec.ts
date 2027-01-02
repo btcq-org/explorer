@@ -7,7 +7,7 @@ vi.mock('./useBlockchain', () => ({ useBlockchain: () => ({}) }));
 vi.mock('@/stores', () => ({ coingeckoUrl: 'https://coingecko.example' }));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
 
-const { useDashboard } = await import('./useDashboard');
+const { useDashboard, convertFromLocal } = await import('./useDashboard');
 
 const asset = (coingecko_id?: string) => ({
   base: 'uatom',
@@ -97,5 +97,31 @@ describe('loadingPrices', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(store.prices).toEqual({});
+  });
+});
+
+describe('displayName', () => {
+  let store: ReturnType<typeof useDashboard>;
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    store = useDashboard();
+  });
+
+  it('shows the QBTC chain as "QBTC", while its registry name stays lowercase', async () => {
+    const { default: qbtc } = await import('../../chains/mainnet/qbtc.json');
+    const conf = convertFromLocal(qbtc as any);
+    store.chains = { qbtc: conf };
+
+    expect(store.displayName('qbtc')).toBe('QBTC');
+    expect(conf.prettyName).toBe('qbtc');
+    expect(conf.chainName).toBe('qbtc');
+  });
+
+  it('falls back to the registry name, then to the name asked for', () => {
+    store.chains = { cosmos: { chainName: 'cosmos', prettyName: 'cosmoshub' } } as any;
+
+    expect(store.displayName('cosmos')).toBe('cosmoshub');
+    expect(store.displayName('unknown')).toBe('unknown');
+    expect(store.displayName(undefined)).toBe('');
   });
 });
