@@ -299,5 +299,19 @@
     "receive": "Receive",
     "app_versions": "Application Versions",
     "node_info": "Node Information"
+  },
+  "state": {
+    "loading": "Loading",
+    "error": "Couldn't load this data",
+    "retry": "Retry",
+    "unsupported": "Not available on this network",
+    "empty": "Nothing to show yet"
+  },
+  "a11y": {
+    "open_menu": "Open menu",
+    "close_menu": "Close menu",
+    "search": "Search",
+    "change_language": "Change language",
+    "copy": "Copy"
   }
 }

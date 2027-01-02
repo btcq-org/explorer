@@ -33,7 +33,7 @@ function suggest() {
 </script>
 
 <template>
-  <div class="bg-base-100 p-4 rounded text-center">
+  <div class="panel p-4 text-center">
     <AdBanner id="keplr-banner-ad" unit="banner" width="970px" height="90px" />
     <div class="flex">
       <select v-model="selected" class="select select-bordered mx-5" @change="initParamsForKeplr">
@@ -41,7 +41,7 @@ function suggest() {
           {{ c.chainName }}
         </option>
       </select>
-      <button class="btn !bg-yes !border-yes text-white px-10" @click="suggest">
+      <button class="btn btn-primary px-10" @click="suggest">
         Add {{ selected.chainName }} TO Keplr Wallet
       </button>
     </div>

@@ -14,11 +14,11 @@ function changeEndpoint(item: Endpoint) {
 
 <template>
   <div class="dropdown">
-    <label tabindex="0" class="flex items-center">
+    <label tabindex="0" role="button" class="flex items-center">
       <div class="p-1 relative mr-3 cursor-pointer">
         <img v-lazy="chainStore.logo" class="w-9 h-9 rounded-full" />
         <div
-          class="w-2 h-2 rounded-full absolute right-0 bottom-0 shadow"
+          class="w-2 h-2 rounded-full absolute right-0 bottom-0"
           :class="{
             'bg-success': baseStore.connected,
             'bg-error': !baseStore.connected,
@@ -28,7 +28,7 @@ function changeEndpoint(item: Endpoint) {
       <div class="flex-1 w-0">
         <div
           :key="baseStore.latest?.block?.header?.height || chainStore.chainName || ''"
-          class="capitalize whitespace-nowrap text-base font-semibold text-gray-600 dark:text-gray-200 hidden md:!block"
+          class="capitalize whitespace-nowrap text-base font-semibold text-main hidden md:!block"
         >
           {{
             baseStore.latest?.block?.header?.height
@@ -37,23 +37,24 @@ function changeEndpoint(item: Endpoint) {
           }}
           <span class="text-error">{{ baseStore.connected ? '' : 'disconnected' }}</span>
         </div>
-        <div class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap hidden md:!block">
+        <div class="text-xs font-mono text-muted whitespace-nowrap hidden md:!block">
           {{ chainStore.connErr || chainStore.endpoint.address }}
         </div>
       </div>
     </label>
-    <div tabindex="0" class="dropdown-content -left-6 w-80 menu shadow bg-base-200 rounded-box overflow-auto">
+    <div tabindex="0" class="dropdown-content -left-6 w-80 menu bg-raised rounded-box overflow-auto">
       <!-- rest -->
-      <div class="px-4 py-2 text-sm text-gray-400" v-if="chainStore.current?.endpoints?.rest">Rest Endpoint</div>
-      <div
+      <div class="px-4 py-2 text-sm text-muted" v-if="chainStore.current?.endpoints?.rest">Rest Endpoint</div>
+      <button
+        type="button"
         v-for="(item, index) in chainStore.current?.endpoints?.rest"
-        class="px-4 py-2 w-full hover:bg-gray-100 dark:hover:bg-[#384059] cursor-pointer"
+        class="text-left px-4 py-2 w-full hover:bg-hover cursor-pointer"
         :key="index"
         @click="changeEndpoint(item)"
       >
         <div class="flex flex-col">
           <div class="flex items-center justify-between w-full">
-            <div class="text-gray-500 dark:text-gray-200 capitalize">
+            <div class="text-main capitalize">
               {{ item.provider }}
             </div>
             <span
@@ -61,14 +62,14 @@ function changeEndpoint(item: Endpoint) {
               class="bg-yes inline-block h-2 w-2 rounded-full"
             />
           </div>
-          <div class="text-gray-400 text-xs whitespace-nowrap">
+          <div class="text-muted text-xs whitespace-nowrap">
             {{ item.address }}
           </div>
         </div>
-      </div>
+      </button>
 
       <!-- rest -->
-      <div class="px-4 py-2 text-sm text-gray-400">Information</div>
+      <div class="px-4 py-2 text-sm text-muted">Information</div>
       <div class="w-full">
         <div class="py-2 px-4">
           Chain Id:

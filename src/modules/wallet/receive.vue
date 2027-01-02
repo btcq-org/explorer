@@ -7,7 +7,7 @@ const qrcode = useQRCode(walletStore.currentAddress);
 </script>
 
 <template>
-  <div class="bg-base-100 p-4 rounded text-center">
+  <div class="panel p-4 text-center">
     <div class="text-xl font-semibold text-center">Pay Me</div>
     <div
       v-if="walletStore.currentAddress"
@@ -19,9 +19,7 @@ const qrcode = useQRCode(walletStore.currentAddress);
       {{ walletStore.currentAddress }}
     </div>
     <div class="mt-4 mb-4">
-      <button class="btn !bg-yes !border-yes text-white px-10">
-        Go To Pay
-      </button>
+      <button class="btn btn-primary px-10">Go To Pay</button>
     </div>
   </div>
 </template>

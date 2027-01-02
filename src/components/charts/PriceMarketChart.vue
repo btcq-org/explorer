@@ -6,14 +6,11 @@ const ApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'));
 import { getMarketPriceChartConfig } from './apexChartConfig';
 import { useIndexModule } from '@/modules/[chain]/indexStore';
 import { computed, ref } from '@vue/reactivity';
-import { useBaseStore } from '@/stores';
 
 const store = useIndexModule();
-const baseStore = useBaseStore();
 const chartConfig = computed(() => {
-  const theme = baseStore.theme;
   const labels = store.marketData.prices.map((item: any) => item[0]);
-  return getMarketPriceChartConfig(theme, labels);
+  return getMarketPriceChartConfig(labels);
 });
 const kind = ref('price');
 const series = computed(() => {
@@ -35,20 +32,24 @@ function changeChart(type: string) {
 
 <template>
   <div class="tabs tabs-boxed bg-transparent justify-end">
-    <a
-      class="tab text-xs mr-2 text-gray-400 uppercase"
+    <button
+      type="button"
+      class="tab text-xs mr-2 text-muted uppercase"
       :class="{ 'tab-active': kind === 'price' }"
+      :aria-pressed="kind === 'price'"
       @click="changeChart('price')"
     >
       Price
-    </a>
-    <a
-      class="tab text-xs text-gray-400 uppercase"
+    </button>
+    <button
+      type="button"
+      class="tab text-xs text-muted uppercase"
       :class="{ 'tab-active': kind === 'volume' }"
+      :aria-pressed="kind === 'volume'"
       @click="changeChart('volume')"
     >
       Volume
-    </a>
+    </button>
   </div>
   <ApexCharts type="area" height="230" :options="chartConfig" :series="series" />
 </template>

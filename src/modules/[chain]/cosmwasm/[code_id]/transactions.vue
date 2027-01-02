@@ -1,7 +1,9 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { useLoadState } from '@/libs/load-state';
 import PaginationBar from '@/components/PaginationBar.vue';
 import {
-  useBaseStore,
   useBlockchain,
   useFormatter,
   useTxDialog,
@@ -11,7 +13,7 @@ import {
   type PaginatedBalances,
   type PaginatedTxs,
 } from '@/types';
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
 import { onMounted, ref } from 'vue';
 import { useWasmStore } from '../WasmStore';
 import DynamicComponent from '@/components/dynamic/DynamicComponent.vue';
@@ -23,7 +25,6 @@ import { JsonViewer } from 'vue3-json-viewer';
 import 'vue3-json-viewer/dist/index.css';
 
 const chainStore = useBlockchain();
-const baseStore = useBaseStore();
 const format = useFormatter();
 const wasmStore = useWasmStore();
 
@@ -55,16 +56,23 @@ if (history[chainStore.chainName]) {
 }
 localStorage.setItem('contract_history', JSON.stringify(history));
 
+const infoLoad = useLoadState();
+const txsLoad = useLoadState();
+const fundsLoad = useLoadState();
+const stateLoad = useLoadState();
+const infoStatus = infoLoad.status;
+const txsStatus = txsLoad.status;
+const fundsStatus = fundsLoad.status;
+const stateStatus = stateLoad.status;
+
 onMounted(() => {
   const address = contractAddress;
-  wasmStore.wasmClient.getWasmContracts(address).then((x) => {
-    info.value = x.contract_info;
-  });
-  chainStore.rpc
-    .getTxs("?order_by=2&events=execute._contract_address='{address}'", { address }, page.value)
-    .then((res) => {
-      txs.value = res;
-    });
+  infoLoad.track(() =>
+    wasmStore.wasmClient.getWasmContracts(address).then((x) => {
+      info.value = x.contract_info;
+    })
+  );
+  pageloadTxs();
 
   wasmStore.wasmClient.getWasmContractQueries(contractAddress).then((res) => {
     console.log('queries: ', res);
@@ -80,19 +88,27 @@ onMounted(() => {
 
 function pageload(pageNum: number) {
   page.value.setPage(pageNum);
+  pageloadTxs();
+}
+
+function pageloadTxs() {
   const address = String(route.query.contract);
-  chainStore.rpc
-    .getTxs("?order_by=2&events=execute._contract_address='{address}'", { address }, page.value)
-    .then((res) => {
-      txs.value = res;
-    });
+  txsLoad.track(() =>
+    chainStore.rpc
+      .getTxs("?order_by=2&events=execute._contract_address='{address}'", { address }, page.value)
+      .then((res) => {
+        txs.value = res;
+      })
+  );
 }
 
 function showFunds() {
   const address = String(route.query.contract);
-  chainStore.rpc.getBankBalances(address).then((res) => {
-    balances.value = res;
-  });
+  fundsLoad.track(() =>
+    chainStore.rpc.getBankBalances(address).then((res) => {
+      balances.value = res;
+    })
+  );
 }
 function showState() {
   const address = String(route.query.contract);
@@ -102,9 +118,11 @@ function showState() {
 
 function pageloadState(p: number) {
   pageRequest.value.setPage(p);
-  wasmStore.wasmClient.getWasmContractStates(selected.value, pageRequest.value).then((x) => {
-    state.value = x;
-  });
+  stateLoad.track(() =>
+    wasmStore.wasmClient.getWasmContractStates(selected.value, pageRequest.value).then((x) => {
+      state.value = x;
+    })
+  );
 }
 
 function showQuery() {
@@ -152,30 +170,37 @@ const tab = ref('detail');
 <template>
   <div>
     <div class="tabs tabs-boxed bg-transparent mb-4">
-      <a class="tab text-gray-400 uppercase" :class="{ 'tab-active': tab === 'detail' }" @click="tab = 'detail'">{{
+      <button type="button" class="tab uppercase" :class="{ 'tab-active': tab === 'detail' }" :aria-pressed="tab === 'detail'" @click="tab = 'detail'">{{
         $t('cosmwasm.contract_detail')
-      }}</a>
-      <a
-        class="tab text-gray-400 uppercase"
+      }}</button>
+      <button
+        type="button"
+        class="tab uppercase"
         :class="{ 'tab-active': tab === 'transaction' }"
+        :aria-pressed="tab === 'transaction'"
         @click="tab = 'transaction'"
-        >Transactions</a
+        >Transactions</button
       >
-      <a class="tab text-gray-400 uppercase" :class="{ 'tab-active': tab === 'query' }" @click="tab = 'query'">Query</a>
+      <button type="button" class="tab uppercase" :class="{ 'tab-active': tab === 'query' }" :aria-pressed="tab === 'query'" @click="tab = 'query'">Query</button>
     </div>
 
     <div v-show="tab === 'detail'">
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <h2 class="card-title truncate w-full">
           {{ $t('cosmwasm.contract_detail') }}
         </h2>
-        <DynamicComponent :value="info" />
+        <DataState :status="infoStatus" :retry="infoLoad.retry">
+          <template #loading><Skeleton class="h-60 w-full" /></template>
+          <DynamicComponent :value="info" />
+        </DataState>
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="text-lg">{{ $t('cosmwasm.contract_balances') }}</div>
         </div>
+        <DataState :status="fundsStatus" :retry="fundsLoad.retry">
+          <template #loading><Skeleton class="mt-5 h-20 w-full" /></template>
         <ul class="menu mt-5">
           <li v-for="b in balances.balances">
             <a class="flex justify-between"
@@ -186,13 +211,16 @@ const tab = ref('detail');
             {{ $t('cosmwasm.no_escrowed_assets') }}
           </li>
         </ul>
+        </DataState>
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <div class="flex items-center justify-between px-3 pt-2 mb-4">
           <div class="text-lg">{{ $t('cosmwasm.contract_states') }}</div>
         </div>
         <div class="overflow-auto">
+          <DataState :status="stateStatus" :empty="!state.models?.length" :retry="stateLoad.retry">
+            <template #loading><Skeleton class="h-40 w-full" /></template>
           <JsonViewer
             :value="
               state.models?.map((v) => ({
@@ -200,13 +228,14 @@ const tab = ref('detail');
                 value: JSON.parse(format.base64ToString(v.value)),
               })) || ''
             "
-            :theme="baseStore.theme || 'dark'"
+            theme="dark"
             style="background: transparent"
             copyable
             boxed
             sort
             :expand-depth="5"
           />
+          </DataState>
           <PaginationBar :limit="pageRequest.limit" :total="state.pagination?.total" :callback="pageloadState" />
         </div>
       </div>
@@ -217,6 +246,8 @@ const tab = ref('detail');
         </RouterLink>
 
         <label
+          role="button"
+          tabindex="0"
           for="wasm_migrate_contract"
           class="btn btn-primary btn-xs text-xs mr-2"
           @click="dialog.open('wasm_migrate_contract', { contract: contractAddress })"
@@ -225,6 +256,8 @@ const tab = ref('detail');
         </label>
 
         <label
+          role="button"
+          tabindex="0"
           for="wasm_update_admin"
           class="btn btn-primary btn-xs text-xs mr-2"
           @click="dialog.open('wasm_update_admin', { contract: contractAddress })"
@@ -233,6 +266,8 @@ const tab = ref('detail');
         </label>
 
         <label
+          role="button"
+          tabindex="0"
           for="wasm_clear_admin"
           class="btn btn-primary btn-xs text-xs mr-2"
           @click="dialog.open('wasm_clear_admin', { contract: contractAddress })"
@@ -241,6 +276,8 @@ const tab = ref('detail');
         </label>
 
         <label
+          role="button"
+          tabindex="0"
           for="wasm_execute_contract"
           class="btn btn-primary btn-xs text-xs mr-2"
           @click="dialog.open('wasm_execute_contract', { contract: contractAddress })"
@@ -250,7 +287,7 @@ const tab = ref('detail');
       </div>
     </div>
 
-    <div v-show="tab === 'transaction'" class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+    <div v-show="tab === 'transaction'" class="panel px-4 pt-3 pb-4 mb-4">
       <h2 class="card-title truncate w-full mt-4 mb-2">Transactions</h2>
       <table class="table">
         <thead class="bg-base-200">
@@ -262,18 +299,22 @@ const tab = ref('detail');
           </tr>
         </thead>
         <tbody>
+          <Skeleton v-if="txsStatus === 'loading'" :rows="5" :cols="4" />
+          <tr v-else-if="!txs?.tx_responses?.length">
+            <td colspan="4"><DataState :status="txsStatus" empty :retry="txsLoad.retry" /></td>
+          </tr>
           <tr v-for="resp in txs?.tx_responses">
             <td>{{ resp.height }}</td>
             <td>
-              <div class="text-xs truncate text-primary dark:invert">
+              <div class="font-mono text-xs truncate value-link">
                 <RouterLink :to="`/${chainStore.chainName}/tx/${resp.txhash}`">{{ resp.txhash }} </RouterLink>
               </div>
             </td>
             <td>
               <div class="flex">
                 {{ format.messages(resp.tx.body.messages) }}
-                <Icon v-if="resp.code === 0" icon="mdi-check" class="text-success text-lg" />
-                <Icon v-else icon="mdi-multiply" class="text-error text-lg" />
+                <Icon v-if="resp.code === 0" icon="check" class="text-success text-lg" />
+                <Icon v-else icon="x" class="text-error text-lg" />
               </div>
             </td>
             <td>{{ format.toLocaleDate(resp.timestamp) }}</td>
@@ -284,14 +325,14 @@ const tab = ref('detail');
     </div>
 
     <div v-show="tab === 'query'">
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <div class="flex items-center justify-between px-3 pt-2 mb-4">
           <div class="text-lg font-semibold">{{ $t('cosmwasm.suggested_messages') }}</div>
         </div>
         <div class="px-3">
           <div>
             <div>
-              <span v-for="q in queries" class="btn btn-xs mx-1" @click="selectQuery(q)">{{ q }}</span>
+              <button type="button" v-for="q in queries" class="btn btn-xs btn-line mx-1" @click="selectQuery(q)">{{ q }}</button>
             </div>
             <textarea
               v-model="query"
@@ -301,7 +342,7 @@ const tab = ref('detail');
             />
 
             <div class="mt-4 mb-4 text-center">
-              <button class="btn btn-primary btn-sm px-4 text-white" @click="queryContract()">
+              <button class="btn btn-primary btn-sm px-4" @click="queryContract()">
                 {{ $t('cosmwasm.btn_query') }}
               </button>
             </div>
@@ -311,14 +352,14 @@ const tab = ref('detail');
     </div>
 
     <div v-show="tab === 'execute'">
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <div class="flex items-center justify-between px-3 pt-2 mb-4">
           <div class="text-lg font-semibold">{{ $t('cosmwasm.suggested_messages') }}</div>
         </div>
         <div class="px-3">
           <div>
             <div>
-              <span v-for="q in queries" class="btn btn-xs mx-1" @click="selectQuery(q)">{{ q }}</span>
+              <button type="button" v-for="q in queries" class="btn btn-xs btn-line mx-1" @click="selectQuery(q)">{{ q }}</button>
             </div>
             <textarea
               v-model="query"
@@ -328,7 +369,7 @@ const tab = ref('detail');
             />
 
             <div class="mt-4 mb-4 text-center">
-              <button class="btn btn-primary btn-sm px-4 text-white" @click="queryContract()">
+              <button class="btn btn-primary btn-sm px-4" @click="queryContract()">
                 {{ $t('cosmwasm.btn_execute') }}
               </button>
             </div>
@@ -337,13 +378,13 @@ const tab = ref('detail');
       </div>
     </div>
 
-    <div v-if="tab === 'execute' || tab === 'query'" class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+    <div v-if="tab === 'execute' || tab === 'query'" class="panel px-4 pt-3 pb-4 mb-4">
       <div class="flex items-center justify-between px-3 pt-2 mb-4">
         <div class="text-lg font-semibold">{{ $t('cosmwasm.result') }}</div>
       </div>
       <JsonViewer
         :value="result"
-        :theme="baseStore.theme"
+        theme="dark"
         style="background: transparent"
         copyable
         boxed

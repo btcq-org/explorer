@@ -1,8 +1,10 @@
 <script lang="ts" setup>
+import Icon from '@/components/AppIcon.vue';
 import { useBlockchain, useFormatter, useStakingStore, useTxDialog } from '@/stores';
 import { select } from '@/components/dynamic/index';
 import type { PaginatedProposals } from '@/types';
 import ProposalProcess from './ProposalProcess.vue';
+import StatusBadge from './StatusBadge.vue';
 import type { PropType } from 'vue';
 import { computed, ref } from 'vue';
 const dialog = useTxDialog();
@@ -25,6 +27,11 @@ const statusMap: Record<string, string> = {
   PROPOSAL_STATUS_PASSED: 'PASSED',
   PROPOSAL_STATUS_REJECTED: 'REJECTED',
 };
+function statusKind(status: string) {
+  if (statusMap[status] === 'PASSED') return 'success';
+  if (statusMap[status] === 'REJECTED' || status === 'PROPOSAL_STATUS_FAILED') return 'error';
+  return statusMap[status] === 'VOTING' ? 'pending' : 'info';
+}
 const voterStatusMap: Record<string, string> = {
   VOTE_OPTION_NO_WITH_VETO: '',
   VOTE_OPTION_YES: 'success',
@@ -39,14 +46,16 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
 }
 </script>
 <template>
-  <div class="bg-white dark:bg-[#28334e] rounded text-sm">
+  <div class="text-sm">
     <table class="table-compact w-full table-fixed hidden lg:!table">
       <tbody>
         <tr v-for="(item, index) in proposals?.proposals" :key="index">
           <td class="px-4 w-20">
             <label
+              role="button"
+              tabindex="0"
               for="proposal-detail-modal"
-              class="text-main text-base hover:text-indigo-400 cursor-pointer"
+              class="font-mono value-link text-base cursor-pointer"
               @click="proposalInfo = item"
             >
               #{{ item?.proposal_id }}</label
@@ -56,7 +65,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
             <div>
               <RouterLink
                 :to="`/${chain.chainName}/gov/${item?.proposal_id}`"
-                class="text-main text-base mb-1 block hover:text-indigo-400 truncate"
+                class="value-link text-base mb-1 block truncate"
               >
                 {{
                   item.title
@@ -64,7 +73,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
               </RouterLink>
               <div
                 v-if="item.content"
-                class="bg-[#f6f2ff] text-[#9c6cff] dark:bg-gray-600 dark:text-gray-300 inline-block rounded-full px-2 py-[1px] text-xs mb-1"
+                class="chip mb-1"
               >
                 {{ showType(item.content['@type']) }}
               </div>
@@ -75,32 +84,11 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
           </td>
           <td class="w-36">
             <div class="pl-4">
+              <StatusBadge :kind="statusKind(item?.status)">
+                {{ statusMap?.[item?.status] || item?.status }}
+              </StatusBadge>
               <div
-                class="flex items-center"
-                :class="
-                  statusMap?.[item?.status] === 'PASSED'
-                    ? 'text-yes'
-                    : statusMap?.[item?.status] === 'REJECTED'
-                    ? 'text-no'
-                    : 'text-info'
-                "
-              >
-                <div
-                  class="w-1 h-1 rounded-full mr-2"
-                  :class="
-                    statusMap?.[item?.status] === 'PASSED'
-                      ? 'bg-yes'
-                      : statusMap?.[item?.status] === 'REJECTED'
-                      ? 'bg-no'
-                      : 'bg-info'
-                  "
-                ></div>
-                <div class="text-xs">
-                  {{ statusMap?.[item?.status] || item?.status }}
-                </div>
-              </div>
-              <div
-                class="truncate col-span-2 md:!col-span-1 text-xs text-gray-500 dark:text-gray-400 text-right md:!flex md:!justify-start"
+                class="truncate col-span-2 md:!col-span-1 text-xs text-muted text-right md:!flex md:!justify-start"
               >
                 {{ format.toDay(item.voting_end_time, 'from') }}
               </div>
@@ -110,8 +98,10 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
           <td v-if="statusMap?.[item?.status] === 'VOTING'" class="w-40">
             <div class="">
               <label
+                role="button"
+                tabindex="0"
                 for="vote"
-                class="btn btn-xs btn-primary rounded-sm"
+                class="btn btn-xs btn-primary"
                 @click="
                   dialog.open('vote', {
                     proposal_id: item?.proposal_id || (item as any)?.id,
@@ -132,13 +122,15 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
 
     <div class="lg:!hidden">
       <div v-for="(item, index) in proposals?.proposals" :key="index" class="px-4 py-4">
-        <div class="text-main text-base mb-1 flex justify-between hover:text-indigo-400">
-          <RouterLink :to="`/${chain.chainName}/gov/${item?.proposal_id}`" class="flex-1 w-0 truncate mr-4">{{
+        <div class="text-base mb-1 flex justify-between">
+          <RouterLink :to="`/${chain.chainName}/gov/${item?.proposal_id}`" class="value-link flex-1 w-0 truncate mr-4">{{
             item?.content?.title || item?.title || metaItem(item?.metadata)?.title
           }}</RouterLink>
           <label
+            role="button"
+            tabindex="0"
             for="proposal-detail-modal"
-            class="text-main text-base hover:text-indigo-400 cursor-pointer"
+            class="font-mono value-link text-base cursor-pointer"
             @click="proposalInfo = item"
           >
             #{{ item?.proposal_id }}</label
@@ -149,13 +141,13 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
           <div class="col-span-2">
             <div
               v-if="item.content"
-              class="bg-[#f6f2ff] text-[#9c6cff] dark:bg-gray-600 dark:text-gray-300 inline-block rounded-full px-2 py-[1px] text-xs mb-1"
+              class="chip mb-1"
             >
               {{ showType(item.content['@type']) }}
             </div>
           </div>
 
-          <div class="truncate text-xs text-gray-500 dark:text-gray-400 flex items-center justify-end">
+          <div class="truncate text-xs text-muted flex items-center justify-end">
             {{ format.toDay(item.voting_end_time, 'from') }}
           </div>
         </div>
@@ -166,33 +158,14 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
 
         <div class="mt-4" v-if="statusMap?.[item?.status] === 'VOTING'">
           <div class="flex justify-between">
-            <div
-              class="flex items-center"
-              :class="
-                statusMap?.[item?.status] === 'PASSED'
-                  ? 'text-yes'
-                  : statusMap?.[item?.status] === 'REJECTED'
-                  ? 'text-no'
-                  : 'text-info'
-              "
-            >
-              <div
-                class="w-1 h-1 rounded-full mr-2"
-                :class="
-                  statusMap?.[item?.status] === 'PASSED'
-                    ? 'bg-yes'
-                    : statusMap?.[item?.status] === 'REJECTED'
-                    ? 'bg-no'
-                    : 'bg-info'
-                "
-              ></div>
-              <div class="text-xs flex items-center">
+            <StatusBadge :kind="statusKind(item?.status)">
                 {{ statusMap?.[item?.status] || item?.status }}
-              </div>
-            </div>
+              </StatusBadge>
             <label
+              role="button"
+              tabindex="0"
               for="vote"
-              class="btn btn-xs btn-primary rounded-sm"
+              class="btn btn-xs btn-primary"
               @click="
                 dialog.open('vote', {
                   proposal_id: item?.proposal_id || (item as any)?.id,
@@ -213,7 +186,7 @@ function metaItem(metadata: string | undefined): { title: string; summary: strin
     <input type="checkbox" id="proposal-detail-modal" class="modal-toggle" />
     <label for="proposal-detail-modal" class="modal">
       <label class="modal-box !w-11/12 !max-w-5xl" for="">
-        <label for="proposal-detail-modal" class="btn btn-sm btn-circle absolute right-2 top-2">✕</label>
+        <label role="button" tabindex="0" for="proposal-detail-modal" class="btn btn-sm btn-circle absolute right-2 top-2" :aria-label="$t('index.close')"><Icon icon="x" /></label>
         <h3 class="font-bold text-lg">Description</h3>
         <p class="py-4">
           <Component

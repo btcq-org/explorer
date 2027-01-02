@@ -1,9 +1,13 @@
 <script lang="ts" setup>
+import Icon from '@/components/AppIcon.vue';
 import { computed, ref } from '@vue/reactivity';
 import { useBaseStore, useBlockchain, useFormatter } from '@/stores';
 import type { PaginatedTxs } from '@/types';
 import { useRouter } from 'vue-router';
 import { onBeforeUnmount, onMounted } from 'vue';
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { actionStatus, type LoadStatus } from '@/libs/load-state';
 import { debounce, normalizeTxHash, TX_SEARCH_DEBOUNCE_MS } from '@/libs/tx-search';
 const props = defineProps(['chain']);
 const vueRouters = useRouter();
@@ -13,6 +17,9 @@ const base = useBaseStore();
 const chainStore = useBlockchain();
 
 const format = useFormatter();
+const blocksStatus = computed<LoadStatus>(() =>
+  base.recents.length > 0 ? 'ready' : actionStatus('baseStore/fetchLatest') === 'ready' ? 'error' : 'loading'
+);
 const hash = ref('');
 const current = chainStore?.current?.chainName || '';
 onMounted(() => {
@@ -39,15 +46,15 @@ onBeforeUnmount(() => debouncedSearch.cancel());
 <template>
   <div>
     <div class="tabs tabs-boxed bg-transparent mb-4">
-      <a class="tab text-gray-400 uppercase" :class="{ 'tab-active': tab === 'recent' }" @click="tab = 'recent'">{{
+      <button type="button" class="tab uppercase" :class="{ 'tab-active': tab === 'recent' }" :aria-pressed="tab === 'recent'" @click="tab = 'recent'">{{
         $t('block.recent')
-      }}</a>
-      <a class="tab text-gray-400 uppercase" :class="{ 'tab-active': tab === 'search' }" @click="tab = 'search'"
-        >Search</a
+      }}</button>
+      <button type="button" class="tab uppercase" :class="{ 'tab-active': tab === 'search' }" :aria-pressed="tab === 'search'" @click="tab = 'search'"
+        >Search</button
       >
     </div>
 
-    <div v-show="tab === 'recent'" class="bg-base-100 rounded overflow-x-auto">
+    <div v-show="tab === 'recent'" class="panel overflow-x-auto">
       <table class="table w-full table-compact">
         <thead class="bg-base-200">
           <tr>
@@ -58,48 +65,37 @@ onBeforeUnmount(() => debouncedSearch.cancel());
           </tr>
         </thead>
         <tbody>
+          <Skeleton v-if="blocksStatus === 'loading'" :rows="5" :cols="4" />
+          <tr v-else-if="base.txsInRecents.length === 0">
+            <td colspan="4"><DataState :status="blocksStatus" empty :retry="() => base.fetchLatest()" /></td>
+          </tr>
           <tr v-for="(item, index) in base.txsInRecents" :index="index" class="hover">
-            <td class="text-sm text-primary">
+            <td class="font-mono text-sm value-link">
               <RouterLink :to="`/${props.chain}/block/${item.height}`">{{ item.height }}</RouterLink>
             </td>
-            <td class="truncate text-primary" width="50%">
+            <td class="font-mono truncate value-link" width="50%">
               <RouterLink :to="`/${props.chain}/tx/${item.hash}`">{{ item.hash }}</RouterLink>
             </td>
             <td>{{ format.messages(item.tx.body.messages) }}</td>
-            <td>{{ format.formatTokensExact(item.tx.authInfo.fee?.amount) }}</td>
+            <td class="font-mono">{{ format.formatTokensExact(item.tx.authInfo.fee?.amount) }}</td>
           </tr>
         </tbody>
       </table>
       <div class="p-4">
-        <div class="alert relative bg-transparent">
-          <div class="alert absolute inset-x-0 inset-y-0 w-full h-full bg-info opacity-10"></div>
-          <div class="text-info flex gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              class="stroke-current flex-shrink-0 w-6 h-6"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              ></path>
-            </svg>
+        <div class="flex items-center gap-2 rounded-lg border border-line bg-notice p-4 text-info">
+            <Icon icon="info" class="text-2xl" />
             <span>{{ $t('block.only_tx') }}</span>
           </div>
-        </div>
       </div>
     </div>
 
-    <div v-show="tab === 'search'" class="bg-base-100 rounded overflow-x-auto">
+    <div v-show="tab === 'search'" class="panel overflow-x-auto">
       <div class="p-4">
         <div class="form-control">
           <input
             v-model="hash"
             type="text"
-            class="input input-bordered"
+            class="input input-bordered font-mono"
             :class="{ 'input-error': invalid }"
             placeholder="Search by Tx Hash"
             @input="debouncedSearch()"

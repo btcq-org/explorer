@@ -3,6 +3,7 @@ import ApexCharts from 'vue3-apexcharts';
 import { computed, type PropType } from 'vue';
 import { useFormatter } from '@/stores';
 import type { CommissionRate } from '@/types';
+import tokens from '@/theme/tokens.json';
 
 const props = defineProps({
   commission: { type: Object as PropType<CommissionRate> },
@@ -26,20 +27,22 @@ const series = computed(() => [s1.value, s2.value, s3, s4.value, s5.value]);
 const format = useFormatter();
 
 const chartConfig = computed(() => {
-  const secondaryText = `hsl(var(--bc))`;
-  const primaryText = `hsl(var(--bc))`;
+  const secondaryText = tokens.muted;
+  const primaryText = tokens.main;
+  const changeColor = tokens['line-accent']; // 40%
 
   return {
     chart: {
       width: '200px',
+      fontFamily: 'inherit',
       sparkline: { enabled: false },
     },
     colors: [
-      'rgba(109,120,141,0.2)',
-      'rgba(114,225,40,0.2)',
-      'rgba(114,225,40,1)',
-      'rgba(114,225,40,0.2)',
-      'rgba(109,120,141,0.2)',
+      tokens.active,
+      changeColor,
+      tokens.accent,
+      changeColor,
+      tokens.active,
     ],
     legend: { show: false },
     tooltip: { enabled: false },
@@ -47,7 +50,7 @@ const chartConfig = computed(() => {
     stroke: {
       width: 3,
       lineCap: 'round',
-      colors: ['hsl(var(--b1))'],
+      colors: [tokens.card],
     },
     labels: ['Available', 'Daily Change', 'Commission Rate', 'Daily Change', 'Available'],
     states: {
@@ -103,9 +106,9 @@ const chartConfig = computed(() => {
 </script>
 
 <template>
-  <div class="bg-base-100 rounded shadow p-4">
+  <div class="panel p-4">
     <div class="text-lg text-main font-semibold mb-1">Commission Rate</div>
-    <div class="text-sm text-gray-500 dark:text-gray-400">
+    <div class="text-sm text-muted">
       {{ `Updated at ${format.toDay(props.commission?.update_time, 'short')}` }}
     </div>
     <div class="w-80 m-auto">
@@ -114,15 +117,15 @@ const chartConfig = computed(() => {
     <div>
       <div class="flex items-center justify-center flex-wrap gap-x-3">
         <div class="flex items-center gap-x-2">
-          <div class="bg-success w-[6px] h-[6px] rounded-full"></div>
+          <div class="bg-primary w-[6px] h-[6px] rounded-full"></div>
           <span class="text-caption">Rate:{{ rate.toFixed(0) }}%</span>
         </div>
         <div class="flex items-center gap-x-2">
-          <div class="bg-success w-[6px] h-[6px] rounded-full opacity-60"></div>
+          <div class="bg-line-accent w-[6px] h-[6px] rounded-full"></div>
           <span class="text-caption">24h: ±{{ change }}%</span>
         </div>
         <div class="flex items-center gap-x-2">
-          <div class="bg-secondary w-[6px] h-[6px] rounded-full"></div>
+          <div class="bg-active w-[6px] h-[6px] rounded-full"></div>
           <span class="text-caption">Max:{{ max }}%</span>
         </div>
       </div>

@@ -55,7 +55,6 @@ const verification = ref<Verification>({});
 const sourceCode = ref<SourceCode<string>[]>([]);
 const schemas = ref<SourceCode<string>[]>([]);
 const wasmStore = useWasmStore();
-const baseStore = useBaseStore();
 const dialog = useTxDialog();
 const result = ref<Record<string, any>>({});
 
@@ -89,7 +88,7 @@ function fetchSourceCode() {
   const base = useBaseStore();
   const chainId = base.latest?.block?.header?.chain_id || 'neutron-1';
   const url = `${baseurl}/source-codes/${chainId}?contract=${props.contract}`;
-  const theme = baseStore.theme === 'dark' ? 'material-theme' : 'github-light';
+  const theme = 'material-theme';
   get(url)
     .then(async (x) => {
       console.log('source codes:', x);
@@ -190,21 +189,21 @@ function callFunction(title: string, method: string, arg: Argument) {
 }
 </script>
 <template>
-  <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+  <div class="panel px-4 pt-3 pb-4 mb-4">
     <div role="tablist" class="tabs tabs-boxed">
       <a role="tab" class="tab tooltip tooltip-right tooltip-success" data-tip="Powered By WELLDONE Studio">
         <div class="w-8 rounded">
           <img src="../assets/images/welldone-logo.svg" alt="Powered By WELLDONE Studio" />
         </div>
       </a>
-      <a role="tab" class="tab" :class="{ 'tab-active': tab === 'verification' }" @click="selectTab('verification')"
-        >Verification</a
+      <button type="button" class="tab" :class="{ 'tab-active': tab === 'verification' }" :aria-pressed="tab === 'verification'" @click="selectTab('verification')"
+        >Verification</button
       >
-      <a role="tab" class="tab" :class="{ 'tab-active': tab === 'executions' }" @click="selectTab('executions')"
-        >Functions</a
+      <button type="button" class="tab" :class="{ 'tab-active': tab === 'executions' }" :aria-pressed="tab === 'executions'" @click="selectTab('executions')"
+        >Functions</button
       >
-      <a role="tab" class="tab" :class="{ 'tab-active': tab === 'source_code' }" @click="selectTab('source_code')"
-        >Source Code</a
+      <button type="button" class="tab" :class="{ 'tab-active': tab === 'source_code' }" :aria-pressed="tab === 'source_code'" @click="selectTab('source_code')"
+        >Source Code</button
       >
     </div>
     <div class="">
@@ -214,7 +213,7 @@ function callFunction(title: string, method: string, arg: Argument) {
           <div v-if="oneOf" v-for="m in oneOf">
             <div
               v-for="(props, method) in m.properties"
-              class="collapse collapse-arrow join-item border border-base-300"
+              class="collapse collapse-arrow join-item border border-line"
             >
               <input type="radio" name="my-accordion-1" :checked="false" />
               <div class="collapse-title font-medium">{{ title }}::{{ method }}</div>
@@ -228,11 +227,13 @@ function callFunction(title: string, method: string, arg: Argument) {
                     :name="`${method}-${name}`"
                     type="text"
                     :placeholder="p.format"
-                    class="input input-sm border border-gray-300 dark:border-gray-600 w-full"
+                    class="input input-sm border border-control w-full"
                   />
                 </div>
                 <div>
                   <label
+                    role="button"
+                    tabindex="0"
                     v-if="title === 'ExecuteMsg'"
                     for="wasm_execute_contract"
                     class="btn btn-sm"
@@ -244,7 +245,7 @@ function callFunction(title: string, method: string, arg: Argument) {
                 <div v-if="result[`${title}-${method}`]" class="mt-2">
                   <JsonViewer
                     :value="result[`${title}-${method}`]"
-                    :theme="baseStore.theme || 'dark'"
+                    theme="dark"
                     style="background: transparent"
                     copyable
                     boxed
@@ -260,7 +261,7 @@ function callFunction(title: string, method: string, arg: Argument) {
       <div v-if="tab === 'source_code'" class="mt-2 join join-vertical w-full">
         <div
           v-for="sc in sourceCode.filter((x) => !x.isDirectory)"
-          class="collapse collapse-arrow join-item border border-base-300"
+          class="collapse collapse-arrow join-item border border-line"
         >
           <input type="radio" name="sourceCodeAccordion" :checked="false" />
           <div class="collapse-title font-medium">{{ sc.path }}</div>
@@ -281,8 +282,8 @@ function callFunction(title: string, method: string, arg: Argument) {
     </div>
 
     <!-- alert-info -->
-    <div class="text-[#00cfe8] bg-[rgba(0,207,232,0.12)] rounded shadow mt-4 alert-info">
-      <div class="drop-shadow-md px-4 pt-2 pb-2" style="box-shadow: rgba(0, 207, 232, 0.4) 0px 6px 15px -7px">
+    <div class="text-info panel !bg-notice mt-4">
+      <div class="px-4 pt-2 pb-2">
         <h2 class="text-base font-semibold">{{ $t('consensus.tips') }}</h2>
       </div>
       <div class="px-4 py-4">

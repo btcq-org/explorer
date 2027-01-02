@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { onMounted, ref } from 'vue';
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
 import TxsElement from '@/components/dynamic/TxsElement.vue';
 import DynamicComponent from '@/components/dynamic/DynamicComponent.vue';
-import Loading from '@/components/Loading.vue';
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
 import { computed } from '@vue/reactivity';
 import { onBeforeRouteUpdate } from 'vue-router';
 import { useBaseStore, useFormatter } from '@/stores';
@@ -81,21 +82,27 @@ onBeforeRouteUpdate(async (to, from, next) => {
 </script>
 <template>
   <div>
-    <Loading v-if="loading" />
-    <div v-else-if="isFutureBlock" class="text-center">
+    <div v-if="loading">
+      <div v-for="(height, i) in ['h-[176px]', 'h-[560px]', 'h-[140px]']" :key="i" class="panel px-4 pt-4 pb-4 mb-4">
+        <Skeleton class="mb-3 h-7 w-48" />
+        <Skeleton class="w-full" :class="height" />
+      </div>
+    </div>
+    <div v-else-if="isFutureBlock" class="text-center overflow-x-clip">
       <div v-if="remainingBlocks > 0">
-        <div class="text-primary font-bold text-lg my-10">#{{ target }}</div>
-        <Countdown :time="estimateTime" css="md:!text-5xl font-sans md:mx-5" />
+        <div class="key-number font-bold text-lg my-10">#{{ target }}</div>
+        <Countdown :time="estimateTime" css="md:!text-5xl md:mx-5" />
         <div class="my-5">
           {{ $t('block.estimated_time') }}:
-          <span class="text-xl font-bold">{{ format.toLocaleDate(estimateDate) }}</span>
+          <span class="text-lg md:!text-xl font-bold">{{ format.toLocaleDate(estimateDate) }}</span>
         </div>
         <div class="pt-10 flex justify-center">
-          <table class="table w-max rounded-lg bg-base-100">
+          <div class="panel overflow-hidden">
+          <table class="table w-max">
             <tbody>
               <tr class="hover cursor-pointer" @click="edit = !edit">
                 <td>{{ $t('block.countdown_for_block') }}:</td>
-                <td class="text-right">
+                <td class="font-mono text-right">
                   <span class="md:!ml-40">{{ target }}</span>
                 </td>
               </tr>
@@ -114,41 +121,47 @@ onBeforeRouteUpdate(async (to, from, next) => {
               </tr>
               <tr>
                 <td>{{ $t('block.current_height') }}:</td>
-                <td class="text-right">
+                <td class="font-mono text-right">
                   #{{ store.latest?.block?.header.height }}
                 </td>
               </tr>
               <tr>
                 <td>{{ $t('block.remaining_blocks') }}:</td>
-                <td class="text-right">{{ remainingBlocks }}</td>
+                <td class="font-mono text-right">{{ remainingBlocks }}</td>
               </tr>
               <tr>
                 <td>{{ $t('block.average_block_time') }}:</td>
-                <td class="text-right">
+                <td class="font-mono text-right">
                   {{ (store.blocktime / 1000).toFixed(1) }}s
                 </td>
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       </div>
     </div>
+    <div v-else-if="!current.block" class="panel">
+      <DataState status="error" :retry="() => loadBlock(target)" />
+    </div>
     <div v-else>
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <h2 class="card-title flex flex-row justify-between">
-          <p class="">#{{ current.block?.header?.height }}</p>
+          <p class="key-number">#{{ current.block?.header?.height }}</p>
           <div class="flex" v-if="props.height">
             <RouterLink
               :to="`/${store.blockchain.chainName}/block/${height - 1}`"
-              class="btn btn-primary btn-sm p-1 text-2xl mr-2"
+              class="btn btn-line btn-sm p-1 text-2xl mr-2"
+              :aria-label="`#${height - 1}`"
             >
-              <Icon icon="mdi-arrow-left" class="w-full h-full" />
+              <Icon icon="arrow-left" class="w-full h-full" />
             </RouterLink>
             <RouterLink
               :to="`/${store.blockchain.chainName}/block/${height + 1}`"
-              class="btn btn-primary btn-sm p-1 text-2xl"
+              class="btn btn-line btn-sm p-1 text-2xl"
+              :aria-label="`#${height + 1}`"
             >
-              <Icon icon="mdi-arrow-right" class="w-full h-full" />
+              <Icon icon="arrow-right" class="w-full h-full" />
             </RouterLink>
           </div>
         </h2>
@@ -157,21 +170,21 @@ onBeforeRouteUpdate(async (to, from, next) => {
         </div>
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <h2 class="card-title flex flex-row justify-between">
           {{ $t('block.block_header') }}
         </h2>
         <DynamicComponent :value="current.block?.header" />
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+      <div class="panel px-4 pt-3 pb-4 mb-4">
         <h2 class="card-title flex flex-row justify-between">
           {{ $t('account.transactions') }}
         </h2>
         <TxsElement :value="current.block?.data?.txs" />
       </div>
 
-      <div class="bg-base-100 px-4 pt-3 pb-4 rounded shadow">
+      <div class="panel px-4 pt-3 pb-4">
         <h2 class="card-title flex flex-row justify-between">
           {{ $t('block.last_commit') }}
         </h2>

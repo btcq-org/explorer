@@ -1,4 +1,8 @@
 <script lang="ts" setup>
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { useLoadState } from '@/libs/load-state';
+import Icon from '@/components/AppIcon.vue';
 import { useWasmStore } from '../WasmStore';
 import { ref } from 'vue';
 import type { ContractInfo, PaginabledContracts } from '../types';
@@ -16,22 +20,27 @@ const info = ref({} as ContractInfo);
 const dialog = useTxDialog();
 const infoDialog = ref(false);
 const wasmStore = useWasmStore();
+const { status, track, retry } = useLoadState();
 function loadContract(pageNum: number) {
   const pr = new PageRequest();
   pr.setPage(pageNum);
   if (String(props.code_id).search(/^[\d]+$/) > -1) {
     // query with code id
-    wasmStore.wasmClient.getWasmCodeContracts(props.code_id, pr).then((x) => {
-      response.value = x;
-    });
+    track(() =>
+      wasmStore.wasmClient.getWasmCodeContracts(props.code_id, pr).then((x) => {
+        response.value = x;
+      })
+    );
   } else {
     // query by creator
-    wasmStore.wasmClient.getWasmContractsByCreator(props.code_id, pr).then((x) => {
-      response.value = {
-        contracts: x.contract_addresses,
-        pagination: x.pagination,
-      };
-    });
+    track(() =>
+      wasmStore.wasmClient.getWasmContractsByCreator(props.code_id, pr).then((x) => {
+        response.value = {
+          contracts: x.contract_addresses,
+          pagination: x.pagination,
+        };
+      })
+    );
   }
 }
 loadContract(1);
@@ -44,7 +53,7 @@ function showInfo(address: string) {
 </script>
 <template>
   <div>
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded mb-4 shadow">
+    <div class="panel px-4 pt-3 pb-4 mb-4">
       <h2 class="card-title truncate w-full">{{ $t('cosmwasm.contract_list_code') }}: {{ props.code_id }}</h2>
       <div class="overflow-x-auto">
         <table class="table table-compact w-full mt-4">
@@ -57,10 +66,14 @@ function showInfo(address: string) {
             </tr>
           </thead>
           <tbody>
+            <Skeleton v-if="status === 'loading'" :rows="5" :cols="2" />
+            <tr v-else-if="!response.contracts?.length">
+              <td colspan="2"><DataState :status="status" empty :retry="retry" /></td>
+            </tr>
             <tr v-for="(v, index) in response.contracts" :key="index" class="hover">
-              <td>{{ v }}</td>
+              <td class="font-mono">{{ v }}</td>
               <td>
-                <label @click="showInfo(v)" for="modal-contract-detail" class="btn btn-primary btn-xs text-xs mr-2">{{
+                <label role="button" tabindex="0" @click="showInfo(v)" for="modal-contract-detail" class="btn btn-primary btn-xs text-xs mr-2">{{
                   $t('cosmwasm.btn_contract')
                 }}</label>
                 <RouterLink :to="`transactions?contract=${v}`" class="btn btn-primary btn-xs text-xs">
@@ -73,6 +86,8 @@ function showInfo(address: string) {
         <div class="flex justify-between">
           <PaginationBar :limit="pageRequest.limit" :total="response.pagination?.total" :callback="loadContract" />
           <label
+            role="button"
+            tabindex="0"
             for="wasm_instantiate_contract"
             class="btn btn-primary my-5"
             @click="
@@ -92,7 +107,7 @@ function showInfo(address: string) {
         <div>
           <div class="flex items-center justify-between px-3 pt-2">
             <div class="text-lg">{{ $t('cosmwasm.contract_detail') }}</div>
-            <label @click="infoDialog = false" for="modal-contract-detail" class="btn btn-sm btn-circle">✕</label>
+            <label role="button" tabindex="0" @click="infoDialog = false" for="modal-contract-detail" class="btn btn-sm btn-circle" :aria-label="$t('index.close')"><Icon icon="x" /></label>
           </div>
           <div>
             <DynamicComponent :value="info" />

@@ -8,7 +8,7 @@ const props = defineProps(['value']);
     <table class="table table-compact w-full text-sm">
       <tbody>
         <tr v-for="(v, k) of value">
-          <td class="capitalize whitespace-break-spaces min-w-max">
+          <td class="text-muted capitalize whitespace-break-spaces min-w-max">
             {{ String(k).replaceAll('_', ' ') }}
           </td>
           <td class="w-4/5">

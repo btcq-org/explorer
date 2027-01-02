@@ -156,7 +156,7 @@ function suggest() {
 </script>
 
 <template>
-  <div class="bg-base-100 p-4 rounded text-center">
+  <div class="panel p-4 text-center">
     <div class="flex text-center">
       <select v-model="network" class="select select-bordered">
         <option :value="NetworkType.Mainnet">Mainnet</option>
@@ -180,7 +180,7 @@ function suggest() {
       <textarea v-model="conf" class="textarea textarea-bordered w-full" rows="15"></textarea>
     </div>
     <div class="mt-4 mb-4">
-      <button class="btn !bg-primary !border-primary text-white mr-2" @click="suggest">
+      <button class="btn btn-primary mr-2" @click="suggest">
         Suggest {{ selected.chainName }} TO {{ wallet }}
       </button>
 

@@ -2,5 +2,5 @@
 const props = defineProps(['value']);
 </script>
 <template>
-  <span>{{ Number(props.value) }}</span>
+  <span class="font-mono">{{ Number(props.value) }}</span>
 </template>

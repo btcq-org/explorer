@@ -9,7 +9,7 @@ import {
   useTxDialog,
 } from '@/stores';
 import { onMounted, computed, ref } from 'vue';
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
 import CommissionRate from '@/components/ValidatorCommissionRate.vue';
 import { consensusPubkeyToHexAddress, operatorAddressToAccount, parseCoins, pubKeyToValcons } from '@/libs';
 import {
@@ -20,6 +20,11 @@ import {
   type PaginatedTxs,
   type Validator,
 } from '@/types';
+import CopyButton from '@/components/CopyButton.vue';
+import DataState from '@/components/DataState.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
+import { useLoadState } from '@/libs/load-state';
 import PaginationBar from '@/components/PaginationBar.vue';
 import { fromBase64, toBase64 } from '@cosmjs/encoding';
 import { safeExternalUrl, stringToUint8Array, uint8ArrayToString } from '@/libs/utils';
@@ -61,9 +66,20 @@ staking.fetchValidatorDelegation(validator, addresses.value.account).then((x) =>
 
 const txs = ref({} as PaginatedTxs);
 
-blockchain.rpc.getTxsBySender(addresses.value.account).then((x) => {
-  txs.value = x;
-});
+const validatorLoad = useLoadState();
+const rewardsLoad = useLoadState();
+const txsLoad = useLoadState();
+const eventsLoad = useLoadState();
+const validatorStatus = validatorLoad.status;
+const rewardsStatus = rewardsLoad.status;
+const txsStatus = txsLoad.status;
+const eventsStatus = eventsLoad.status;
+
+txsLoad.track(() =>
+  blockchain.rpc.getTxsBySender(addresses.value.account).then((x) => {
+    txs.value = x;
+  })
+);
 
 const apr = computed(() => {
   const rate = Number(v.value.commission?.commission_rates.rate || 0);
@@ -120,34 +136,40 @@ const loadAvatar = (identity: string) => {
 
 onMounted(() => {
   if (validator) {
-    staking.fetchValidator(validator).then((res) => {
-      v.value = res.validator;
-      identity.value = res.validator?.description?.identity || '';
-      if (identity.value && !avatars.value[identity.value])
-        loadAvatar(identity.value);
+    validatorLoad.track(() =>
+      staking.fetchValidator(validator).then((res) => {
+        v.value = res.validator;
+        identity.value = res.validator?.description?.identity || '';
+        if (identity.value && !avatars.value[identity.value])
+          loadAvatar(identity.value);
 
-      addresses.value.hex = consensusPubkeyToHexAddress(v.value.consensus_pubkey);
-      addresses.value.valCons = pubKeyToValcons(
-        v.value.consensus_pubkey,
-        blockchain.current?.bech32ConsensusPrefix || ''
-      );
-    });
-    blockchain.rpc.getDistributionValidatorOutstandingRewards(validator).then((res) => {
-      rewards.value = res.rewards?.rewards?.sort((a, b) => Number(b.amount) - Number(a.amount));
-      res.rewards?.rewards?.forEach((x) => {
-        if (x.denom.startsWith('ibc/')) {
-          format.fetchDenomTrace(x.denom);
-        }
-      });
-    });
-    blockchain.rpc.getDistributionValidatorCommission(validator).then((res) => {
-      commission.value = res.commission?.commission?.sort((a, b) => Number(b.amount) - Number(a.amount));
-      res.commission?.commission?.forEach((x) => {
-        if (x.denom.startsWith('ibc/')) {
-          format.fetchDenomTrace(x.denom);
-        }
-      });
-    });
+        addresses.value.hex = consensusPubkeyToHexAddress(v.value.consensus_pubkey);
+        addresses.value.valCons = pubKeyToValcons(
+          v.value.consensus_pubkey,
+          blockchain.current?.bech32ConsensusPrefix || ''
+        );
+      })
+    );
+    rewardsLoad.track(() =>
+      Promise.all([
+        blockchain.rpc.getDistributionValidatorOutstandingRewards(validator).then((res) => {
+          rewards.value = res.rewards?.rewards?.sort((a, b) => Number(b.amount) - Number(a.amount));
+          res.rewards?.rewards?.forEach((x) => {
+            if (x.denom.startsWith('ibc/')) {
+              format.fetchDenomTrace(x.denom);
+            }
+          });
+        }),
+        blockchain.rpc.getDistributionValidatorCommission(validator).then((res) => {
+          commission.value = res.commission?.commission?.sort((a, b) => Number(b.amount) - Number(a.amount));
+          res.commission?.commission?.forEach((x) => {
+            if (x.denom.startsWith('ibc/')) {
+              format.fetchDenomTrace(x.denom);
+            }
+          });
+        }),
+      ])
+    );
 
     // Disable delegations due to its bad performance
     // Comment out the following code if you want to enable it
@@ -200,11 +222,13 @@ function loadPowerEvents(p: number, type: EventType) {
   selectedEventType.value = type;
   page.setPage(p);
   page.setPageSize(5);
-  blockchain.rpc
-    .getTxs("?order_by=2&events={type}.validator='{validator}'", { type: selectedEventType.value, validator }, page)
-    .then((res) => {
-      events.value = res;
-    });
+  eventsLoad.track(() =>
+    blockchain.rpc
+      .getTxs("?order_by=2&events={type}.validator='{validator}'", { type: selectedEventType.value, validator }, page)
+      .then((res) => {
+        events.value = res;
+      })
+  );
 }
 
 function pagePowerEvents(page: number) {
@@ -252,13 +276,27 @@ function mapDelegators(messages: any[]) {
 </script>
 <template>
   <div>
-    <div class="bg-base-100 px-4 pt-3 pb-4 rounded shadow border-indigo-500">
+    <div v-if="validatorStatus !== 'ready'" class="panel px-4 pt-3 pb-4">
+      <DataState :status="validatorStatus" :retry="validatorLoad.retry">
+        <template #loading>
+          <div class="flex gap-4 pt-2">
+            <Skeleton class="h-24 w-24 shrink-0" />
+            <div class="flex-1">
+              <Skeleton class="mb-3 h-6 w-48 max-w-full" />
+              <Skeleton class="h-8 w-64 max-w-full" />
+            </div>
+          </div>
+          <Skeleton class="mt-6 h-[620px] w-full lg:!h-[300px]" />
+        </template>
+      </DataState>
+    </div>
+    <div v-else class="panel px-4 pt-3 pb-4">
       <div class="flex flex-col lg:!flex-row pt-2 pb-1">
         <div class="flex-1">
           <div class="flex">
             <div class="avatar mr-4 relative w-24 rounded-lg overflow-hidden">
-              <div class="w-24 rounded-lg absolute opacity-10"></div>
-              <div class="w-24 rounded-lg">
+              <div class="w-24 h-24 rounded-lg absolute bg-raised"></div>
+              <div class="relative w-24 rounded-lg">
                 <img
                   v-if="identity && avatars[identity] !== 'undefined'"
                   v-lazy="logo(identity)"
@@ -269,15 +307,17 @@ function mapDelegators(messages: any[]) {
                     }
                   "
                 />
-                <Icon v-else class="text-8xl" :icon="`mdi-help-circle-outline`" />
+                <Icon v-else class="p-5 text-8xl text-muted" :icon="`question`" />
               </div>
             </div>
             <div class="mx-2">
-              <h4>{{ v.description?.moniker }}</h4>
-              <div class="text-sm mb-4">
+              <h4 class="font-semibold">{{ v.description?.moniker }}</h4>
+              <div class="font-mono text-sm text-muted mb-4">
                 {{ v.description?.identity || '-' }}
               </div>
               <label
+                role="button"
+                tabindex="0"
                 for="delegate"
                 class="btn btn-primary btn-sm w-full"
                 @click="
@@ -293,7 +333,7 @@ function mapDelegators(messages: any[]) {
             <p class="text-sm mb-3 font-medium">{{ $t('staking.about_us') }}</p>
             <div class="card-list">
               <div class="flex items-center mb-2">
-                <Icon icon="mdi-web" class="text-xl mr-1" />
+                <Icon icon="globe" class="text-xl mr-2 text-muted" />
                 <span class="font-bold mr-2"
                   >{{ $t('staking.website') }}:
                 </span>
@@ -311,7 +351,7 @@ function mapDelegators(messages: any[]) {
                 </span>
               </div>
               <div class="flex items-center">
-                <Icon icon="mdi-email-outline" class="text-xl mr-1" />
+                <Icon icon="envelope-simple" class="text-xl mr-2 text-muted" />
                 <span class="font-bold mr-2"
                   >{{ $t('staking.contact') }}:
                 </span>
@@ -329,16 +369,17 @@ function mapDelegators(messages: any[]) {
             </p>
             <div class="card-list">
               <div class="flex items-center mb-2">
-                <Icon icon="mdi-shield-account-outline" class="text-xl mr-1" />
+                <Icon icon="shield-check" class="text-xl mr-2 text-muted" />
                 <span class="font-bold mr-2">{{ $t('staking.status') }}: </span
-                ><span>
+                ><StatusBadge :kind="v.status === 'BOND_STATUS_BONDED' ? 'success' : 'pending'">
                   {{ String(v.status).replace('BOND_STATUS_', '') }}
-                </span>
+                </StatusBadge>
               </div>
               <div class="flex items-center">
-                <Icon icon="mdi-shield-alert-outline" class="text-xl mr-1" />
+                <Icon icon="shield-warning" class="text-xl mr-2 text-muted" />
                 <span class="font-bold mr-2">{{ $t('staking.jailed') }}: </span>
-                <span> {{ v.jailed || '-' }} </span>
+                <StatusBadge v-if="v.jailed" kind="error">{{ v.jailed }}</StatusBadge>
+                <span v-else> - </span>
               </div>
             </div>
             <p class="text-sm mt-4 mb-3 font-medium">
@@ -346,14 +387,14 @@ function mapDelegators(messages: any[]) {
             </p>
             <div class="card-list">
               <div class="flex items-center mb-2">
-                <Icon icon="mdi-lock" class="text-xl mr-1" />
+                <Icon icon="lock-simple" class="text-xl mr-2 text-muted" />
                 <span class="font-bold mr-2">{{ $t('staking.validator_bond_share') }}: </span>
                 <span>
                   {{ format.formatToken({ amount: v.validator_bond_shares, denom: staking.params.bond_denom }, false) }}
                 </span>
               </div>
               <div class="flex items-center">
-                <Icon icon="mdi-waves-arrow-right" class="text-xl mr-1" />
+                <Icon icon="waves" class="text-xl mr-2 text-muted" />
                 <span class="font-bold mr-2"
                   >{{ $t('staking.liquid_staking_shares') }}:
                 </span>
@@ -367,11 +408,11 @@ function mapDelegators(messages: any[]) {
         <div class="flex-1">
           <div class="flex flex-col mt-10">
             <div class="flex mb-2">
-              <div class="flex items-center justify-center rounded w-10 h-10" style="border: 1px solid #666">
-                <Icon icon="mdi-coin" class="text-3xl" />
+              <div class="flex items-center justify-center rounded-lg border border-line w-10 h-10">
+                <Icon icon="coins" class="text-xl text-primary" />
               </div>
               <div class="ml-3 flex flex-col justify-center">
-                <h4>
+                <h4 class="font-mono">
                   {{
                     format.formatToken2({
                       amount: v.tokens,
@@ -379,99 +420,103 @@ function mapDelegators(messages: any[]) {
                     })
                   }}
                 </h4>
-                <span class="text-sm">{{ $t('staking.total_bonded') }}</span>
+                <span class="text-sm text-muted">{{ $t('staking.total_bonded') }}</span>
               </div>
             </div>
             <div class="flex mb-2">
-              <div class="flex items-center justify-center rounded w-10 h-10" style="border: 1px solid #666">
-                <Icon icon="mdi-percent" class="text-3xl" />
+              <div class="flex items-center justify-center rounded-lg border border-line w-10 h-10">
+                <Icon icon="percent" class="text-xl text-primary" />
               </div>
               <div class="ml-3 flex flex-col justify-center">
-                <h4>{{ format.formatToken(selfBonded.balance) }} ({{ selfRate }})</h4>
-                <span class="text-sm">{{ $t('staking.self_bonded') }}</span>
+                <h4 class="font-mono">{{ format.formatToken(selfBonded.balance) }} ({{ selfRate }})</h4>
+                <span class="text-sm text-muted">{{ $t('staking.self_bonded') }}</span>
               </div>
             </div>
 
             <div class="flex mb-2">
-              <div class="flex items-center justify-center rounded w-10 h-10" style="border: 1px solid #666">
-                <Icon icon="mdi-account-tie" class="text-3xl" />
+              <div class="flex items-center justify-center rounded-lg border border-line w-10 h-10">
+                <Icon icon="user-circle" class="text-xl text-primary" />
               </div>
 
               <div class="ml-3 flex flex-col">
-                <h4>{{ format.formatTokenExact({ amount: v.min_self_delegation, denom: staking.params.bond_denom }) }}</h4>
-                <span class="text-sm">{{ $t('staking.min_self') }}</span>
+                <h4 class="font-mono">{{ format.formatTokenExact({ amount: v.min_self_delegation, denom: staking.params.bond_denom }) }}</h4>
+                <span class="text-sm text-muted">{{ $t('staking.min_self') }}</span>
               </div>
             </div>
             <div class="flex mb-2">
-              <div class="flex items-center justify-center rounded w-10 h-10" style="border: 1px solid #666">
-                <Icon icon="mdi-finance" class="text-3xl" />
+              <div class="flex items-center justify-center rounded-lg border border-line w-10 h-10">
+                <Icon icon="chart-line-up" class="text-xl text-primary" />
               </div>
               <div class="ml-3 flex flex-col justify-center">
-                <h4>{{ apr }}</h4>
-                <span class="text-sm">{{ $t('staking.annual_profit') }}</span>
+                <h4 class="font-mono">{{ apr }}</h4>
+                <span class="text-sm text-muted">{{ $t('staking.annual_profit') }}</span>
               </div>
             </div>
 
             <div class="flex mb-2">
-              <div class="flex items-center justify-center rounded w-10 h-10" style="border: 1px solid #666">
-                <Icon icon="mdi:arrow-down-bold-circle-outline" class="text-3xl" />
+              <div class="flex items-center justify-center rounded-lg border border-line w-10 h-10">
+                <Icon icon="arrow-circle-down" class="text-xl text-primary" />
               </div>
               <div class="ml-3 flex flex-col justify-center">
-                <h4>{{ v.unbonding_height }}</h4>
-                <span class="text-sm">{{
+                <h4 class="font-mono">{{ v.unbonding_height }}</h4>
+                <span class="text-sm text-muted">{{
                   $t('staking.unbonding_height')
                 }}</span>
               </div>
             </div>
 
             <div class="flex mb-2">
-              <div class="flex items-center justify-center rounded w-10 h-10" style="border: 1px solid #666">
-                <Icon icon="mdi-clock" class="text-3xl" />
+              <div class="flex items-center justify-center rounded-lg border border-line w-10 h-10">
+                <Icon icon="clock" class="text-xl text-primary" />
               </div>
               <div class="ml-3 flex flex-col justify-center">
                 <h4 v-if="v.unbonding_time && !v.unbonding_time.startsWith('1970')">
                   {{ format.toDay(v.unbonding_time, 'from') }}
                 </h4>
                 <h4 v-else>-</h4>
-                <span class="text-sm">{{ $t('staking.unbonding_time') }}</span>
+                <span class="text-sm text-muted">{{ $t('staking.unbonding_time') }}</span>
               </div>
             </div>
           </div>
         </div>
       </div>
-      <div class="text-sm px-4 pt-3 border-t">{{ v.description?.details }}</div>
+      <div class="text-sm text-muted px-4 pt-3 border-t border-line">{{ v.description?.details }}</div>
     </div>
 
     <div class="mt-3 grid grid-cols-1 md:!grid-cols-3 gap-4">
       <div>
         <CommissionRate :commission="v.commission"></CommissionRate>
       </div>
-      <div class="bg-base-100 rounded shadow relative overflow-auto">
+      <div class="panel relative overflow-auto">
         <div class="text-lg font-semibold text-main px-4 pt-4">
           {{ $t('staking.commissions_&_rewards') }}
         </div>
         <div class="px-4 mt-1 flex flex-col justify-between pb-4 max-h-72" style="height: calc(100% - 50px)">
           <div class="overflow-auto flex-1">
+            <DataState v-if="rewardsStatus !== 'ready'" :status="rewardsStatus" :retry="rewardsLoad.retry">
+              <template #loading><Skeleton class="h-28 w-full" /></template>
+            </DataState>
+            <template v-else>
             <div class="text-sm mb-2">{{ $t('staking.commissions') }}</div>
             <div
               v-for="(i, k) in commission"
               :key="`reward-${k}`"
-              color="info"
-              label
-              variant="outlined"
-              class="mr-1 mb-1 badge text-xs"
+              class="mr-1 mb-1 badge border-line bg-raised font-mono text-xs"
             >
               {{ format.formatToken2(i) }}
             </div>
             <div class="text-sm mb-2 mt-2">{{ $t('staking.outstanding') }} {{ $t('account.rewards') }}</div>
-            <div v-for="(i, k) in rewards" :key="`reward-${k}`" class="mr-1 mb-1 badge text-xs">
+            <div v-for="(i, k) in rewards" :key="`reward-${k}`" class="mr-1 mb-1 badge border-line bg-raised font-mono text-xs">
               {{ format.formatToken2(i) }}
             </div>
+            </template>
           </div>
           <div class="">
             <label
+              role="button"
+              tabindex="0"
               for="withdraw_commission"
-              class="btn btn-primary w-full"
+              class="btn btn-line w-full"
               @click="
                 dialog.open('withdraw_commission', {
                   validator_address: v.operator_address,
@@ -482,80 +527,55 @@ function mapDelegators(messages: any[]) {
           </div>
         </div>
       </div>
-      <div class="bg-base-100 rounded shadow overflow-x-auto">
+      <div class="panel overflow-x-auto">
         <div class="px-4 pt-4 mb-2 text-main font-lg font-semibold">
           {{ $t('staking.addresses') }}
         </div>
         <div class="px-4 pb-4">
           <div class="mb-3">
-            <div class="text-sm flex">
+            <div class="text-sm text-muted flex items-center">
               {{ $t('staking.account_addr') }}
-              <Icon
-                icon="mdi:content-copy"
-                class="ml-2 cursor-pointer"
-                v-show="addresses.account"
-                @click="copyWebsite(addresses.account || '')"
-              />
+              <CopyButton v-show="addresses.account" class="ml-1" @click="copyWebsite(addresses.account || '')" />
             </div>
-            <RouterLink class="text-xs text-primary" :to="`/${chain}/account/${addresses.account}`">
+            <RouterLink class="font-mono break-all text-xs value-link" :to="`/${chain}/account/${addresses.account}`">
               {{ addresses.account }}
             </RouterLink>
           </div>
           <div class="mb-3">
-            <div class="text-sm flex">
+            <div class="text-sm text-muted flex items-center">
               {{ $t('staking.operator_addr') }}
-              <Icon
-                icon="mdi:content-copy"
-                class="ml-2 cursor-pointer"
-                v-show="v.operator_address"
-                @click="copyWebsite(v.operator_address || '')"
-              />
+              <CopyButton v-show="v.operator_address" class="ml-1" @click="copyWebsite(v.operator_address || '')" />
             </div>
-            <div class="text-xs">
+            <div class="font-mono break-all text-xs">
               {{ v.operator_address }}
             </div>
           </div>
           <div class="mb-3">
-            <div class="text-sm flex">
+            <div class="text-sm text-muted flex items-center">
               {{ $t('staking.hex_addr') }}
-              <Icon
-                icon="mdi:content-copy"
-                class="ml-2 cursor-pointer"
-                v-show="addresses.hex"
-                @click="copyWebsite(addresses.hex || '')"
-              />
+              <CopyButton v-show="addresses.hex" class="ml-1" @click="copyWebsite(addresses.hex || '')" />
             </div>
-            <div class="text-xs">{{ addresses.hex }}</div>
+            <div class="font-mono break-all text-xs">{{ addresses.hex }}</div>
           </div>
           <div class="mb-3">
-            <div class="text-sm flex">
+            <div class="text-sm text-muted flex items-center">
               {{ $t('staking.signer_addr') }}
-              <Icon
-                icon="mdi:content-copy"
-                class="ml-2 cursor-pointer"
-                v-show="addresses.valCons"
-                @click="copyWebsite(addresses.valCons || '')"
-              />
+              <CopyButton v-show="addresses.valCons" class="ml-1" @click="copyWebsite(addresses.valCons || '')" />
             </div>
-            <div class="text-xs">{{ addresses.valCons }}</div>
+            <div class="font-mono break-all text-xs">{{ addresses.valCons }}</div>
           </div>
           <div>
-            <div class="text-sm flex">
+            <div class="text-sm text-muted flex items-center">
               {{ $t('staking.consensus_pub_key') }}
-              <Icon
-                icon="mdi:content-copy"
-                class="ml-2 cursor-pointer"
-                v-show="v.consensus_pubkey"
-                @click="copyWebsite(JSON.stringify(v.consensus_pubkey) || '')"
-              />
+              <CopyButton v-show="v.consensus_pubkey" class="ml-1" @click="copyWebsite(JSON.stringify(v.consensus_pubkey) || '')" />
             </div>
-            <div class="text-xs">{{ v.consensus_pubkey }}</div>
+            <div class="font-mono break-all text-xs">{{ v.consensus_pubkey }}</div>
           </div>
         </div>
       </div>
     </div>
 
-    <div v-if="delegations.delegation_responses" class="mt-5 bg-base-100 shadow rounded p-4">
+    <div v-if="delegations.delegation_responses" class="panel mt-5 p-4">
       <div class="text-lg mb-4 font-semibold">
         {{ $t('account.delegations') }}
         <span class="float-right">
@@ -572,10 +592,10 @@ function mapDelegators(messages: any[]) {
           </thead>
           <tbody>
             <tr v-for="{ balance, delegation } in delegations.delegation_responses">
-              <td class="text-sm text-primary">
+              <td class="font-mono text-sm text-primary">
                 {{ delegation.delegator_address }}
               </td>
-              <td class="truncate text-primary">
+              <td class="font-mono truncate text-primary">
                 {{ format.formatTokenExact(balance) }}
               </td>
             </tr>
@@ -585,7 +605,7 @@ function mapDelegators(messages: any[]) {
       </div>
     </div>
 
-    <div class="mt-5 bg-base-100 shadow rounded p-4">
+    <div class="panel mt-5 p-4">
       <div class="text-lg mb-4 font-semibold">
         {{ $t('account.transactions') }}
       </div>
@@ -602,11 +622,15 @@ function mapDelegators(messages: any[]) {
             <th class="text-left pl-4">{{ $t('account.time') }}</th>
           </thead>
           <tbody>
+            <Skeleton v-if="txsStatus === 'loading'" :rows="5" :cols="4" />
+            <tr v-else-if="txsStatus !== 'ready' || !txs.tx_responses?.length">
+              <td colspan="4"><DataState :status="txsStatus" empty :retry="txsLoad.retry" /></td>
+            </tr>
             <tr v-for="(item, i) in txs.tx_responses">
-              <td class="text-sm text-primary">
+              <td class="font-mono text-sm value-link">
                 <RouterLink :to="`/${props.chain}/block/${item.height}`">{{ item.height }}</RouterLink>
               </td>
-              <td class="truncate text-primary" style="max-width: 200px">
+              <td class="font-mono truncate value-link" style="max-width: 200px">
                 <RouterLink :to="`/${props.chain}/tx/${item.txhash}`">
                   {{ item.txhash }}
                 </RouterLink>
@@ -614,8 +638,8 @@ function mapDelegators(messages: any[]) {
               <td>
                 <div class="flex items-center">
                   <span class="mr-2">{{ format.messages(item.tx.body.messages) }}</span>
-                  <Icon v-if="item.code === 0" icon="mdi-check" class="text-yes" />
-                  <Icon v-else icon="mdi-multiply" class="text-no" />
+                  <Icon v-if="item.code === 0" icon="check" class="text-yes" />
+                  <Icon v-else icon="x" class="text-no" />
                 </div>
               </td>
               <td width="150">{{ format.toDay(item.timestamp, 'from') }}</td>
@@ -625,21 +649,25 @@ function mapDelegators(messages: any[]) {
       </div>
     </div>
 
-    <div class="mt-5 bg-base-100 shadow rounded p-4">
+    <div class="panel mt-5 p-4">
       <div class="text-lg mb-4 font-semibold">
         <div class="tabs tabs-boxed bg-transparent">
           <span class="mr-10">Voting Power Events: </span>
-          <a
-            class="tab text-gray-400"
+          <button
+            type="button"
+            class="tab"
             :class="{ 'tab-active': selectedEventType === EventType.Delegate }"
+            :aria-pressed="selectedEventType === EventType.Delegate"
             @click="loadPowerEvents(1, EventType.Delegate)"
-            >{{ $t('account.btn_delegate') }}</a
+            >{{ $t('account.btn_delegate') }}</button
           >
-          <a
-            class="tab text-gray-400"
+          <button
+            type="button"
+            class="tab"
             :class="{ 'tab-active': selectedEventType === EventType.Unbond }"
+            :aria-pressed="selectedEventType === EventType.Unbond"
             @click="loadPowerEvents(1, EventType.Unbond)"
-            >{{ $t('account.btn_unbond') }}</a
+            >{{ $t('account.btn_unbond') }}</button
           >
         </div>
       </div>
@@ -653,8 +681,12 @@ function mapDelegators(messages: any[]) {
             </th>
           </thead>
           <tbody>
+            <Skeleton v-if="eventsStatus === 'loading'" :rows="5" :cols="3" />
+            <tr v-else-if="eventsStatus !== 'ready' || !events.tx_responses?.length">
+              <td colspan="3"><DataState :status="eventsStatus" empty :retry="eventsLoad.retry" /></td>
+            </tr>
             <tr v-for="(item, i) in events.tx_responses">
-              <td class="pr-2 truncate text-primary" style="max-width: 250px">
+              <td class="font-mono pr-2 truncate value-link" style="max-width: 250px">
                 <RouterLink
                   v-for="d in mapDelegators(item.tx?.body?.messages)"
                   :to="`/${props.chain}/account/${d}`"
@@ -664,7 +696,7 @@ function mapDelegators(messages: any[]) {
               </td>
               <td>
                 <div
-                  class="flex items-center"
+                  class="flex items-center font-mono"
                   :class="{
                     'text-yes': selectedEventType === EventType.Delegate,
                     'text-no': selectedEventType === EventType.Unbond,
@@ -675,16 +707,16 @@ function mapDelegators(messages: any[]) {
                       {{ selectedEventType === EventType.Delegate ? '+' : '-' }} {{ mapEvents(item.events) }}</span
                     >
                   </RouterLink>
-                  <Icon v-if="item.code === 0" icon="mdi-check" class="text-yes" />
-                  <Icon v-else icon="mdi-multiply" class="text-no" />
+                  <Icon v-if="item.code === 0" icon="check" class="text-yes" />
+                  <Icon v-else icon="x" class="text-no" />
                 </div>
               </td>
               <td width="150">
-                <RouterLink class="text-primary mb-0" :to="`/${props.chain}/block/${item.height}`">{{
+                <RouterLink class="font-mono value-link mb-0" :to="`/${props.chain}/block/${item.height}`">{{
                   item.height
                 }}</RouterLink
                 ><br />
-                <span class="text-xs pt-0 mt-0">{{ format.toDay(item.timestamp, 'from') }}</span>
+                <span class="text-xs text-muted pt-0 mt-0">{{ format.toDay(item.timestamp, 'from') }}</span>
               </td>
             </tr>
           </tbody>

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from '@iconify/vue';
+import Icon from '@/components/AppIcon.vue';
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -61,8 +61,8 @@ function confirm() {
 </script>
 <template>
   <div>
-    <button class="btn btn-ghost btn-circle btn-sm mx-1" @click="openSearchModal">
-      <Icon icon="mdi:magnify" class="text-2xl text-gray-500 dark:text-gray-400" />
+    <button type="button" class="icon-btn mx-1" :aria-label="$t('a11y.search')" @click="openSearchModal">
+      <Icon icon="magnifying-glass" class="text-xl" />
     </button>
 
     <!-- modal -->
@@ -71,22 +71,24 @@ function confirm() {
       class="cursor-pointer modal !pointer-events-auto !opacity-100 !visible"
       @click="closeSearchModal"
     >
-      <div class="relative modal-box cursor-default" @click="(event) => preventClick(event)">
+      <div class="relative modal-box cursor-default"
+        role="dialog"
+        :aria-label="$t('a11y.search')" @click="(event) => preventClick(event)">
         <!-- header -->
         <div class="flex items-center justify-between">
           <div class="text-lg font-bold flex flex-col md:!flex-row justify-between items-baseline">
             <span class="mr-2">Search</span>
             <span class="capitalize text-sm md:!text-base">Height/Transaction/Account Address</span>
           </div>
-          <label htmlFor="modal-pool-modal" class="cursor-pointer" @click="closeSearchModal">
-            <Icon icon="zondicons:close-outline" class="text-2xl text-gray-500 dark:text-gray-400" />
-          </label>
+          <button type="button" class="icon-btn" :aria-label="$t('index.close')" @click="closeSearchModal">
+            <Icon icon="x" class="text-xl" />
+          </button>
         </div>
         <!-- body -->
         <div class="mt-4">
           <div class="">
             <input
-              class="input flex-1 w-full !input-bordered"
+              class="input flex-1 w-full !input-bordered font-mono"
               v-model="searchQuery"
               placeholder="Height/Transaction/Account Address"
             />

@@ -3,6 +3,7 @@ import { isBech32Address } from '@/libs/utils';
 import { useBlockchain, useFormatter } from '@/stores';
 import { sanitizeHtml } from '@/libs/sanitize';
 import { computed, defineAsyncComponent, ref } from 'vue';
+import Icon from '@/components/AppIcon.vue';
 // The Markdown renderer (~44 KB gzipped) is only downloaded when Markdown is actually rendered.
 const MdEditor = defineAsyncComponent(() => import('md-editor-v3'));
 
@@ -39,6 +40,9 @@ const text = computed(() => {
   return v;
 });
 
+// Hashes, addresses and keys read better in a fixed-width font.
+const isCode = computed(() => /^(\d+|[\dA-Fa-f]{32,}|[\w+/]{27,}=*)$/.test(String(text.value)));
+
 const toHexOutput = ref(false);
 const isConvertable = computed(() => {
   return String(props.value).endsWith('=') && props.value.length !== 28;
@@ -52,27 +56,20 @@ const isConvertable = computed(() => {
     previewOnly
     class="md-editor-recover"
   ></MdEditor>
-  <span v-else-if="isAddress()" class="flex">
+  <span v-else-if="isAddress()" class="flex font-mono value-link">
     <RouterLink :to="`/${chainStore.chainName}/account/${text}`">{{ text }}</RouterLink>
   </span>
   <span v-else class="flex"
-    ><span class="break-words max-w-5xl">{{ text }}</span>
-    <span v-if="isConvertable" @click="toHexOutput = !toHexOutput" class="ml-2 cursor-pointer">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke-width="1.5"
-        stroke="currentColor"
-        class="w-4 h-4"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-        />
-      </svg>
-    </span>
+    ><span class="max-w-5xl" :class="isCode ? 'font-mono break-all' : 'break-words'">{{ text }}</span>
+    <button
+      v-if="isConvertable"
+      type="button"
+      class="ml-2 text-muted hover:text-main"
+      :aria-label="toHexOutput ? 'base64' : 'hex'"
+      @click="toHexOutput = !toHexOutput"
+    >
+      <Icon icon="arrows-clockwise" class="w-4 h-4" />
+    </button>
   </span>
 </template>
 
@@ -128,7 +125,7 @@ const isConvertable = computed(() => {
     margin-bottom: 1rem;
   }
   a {
-    color: #666cff !important;
+    color: var(--color-accent) !important;
   }
   .h1 > a,
   .h2 > a,
